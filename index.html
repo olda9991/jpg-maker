@@ -5,48 +5,83 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JPG Maker — Make images with text</title>
 <meta name="description" content="Make JPG, PNG and WebP images with text. Many settings. Runs in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto:wght@300;400;500;700;900&family=Montserrat:wght@300;400;500;600;700;800;900&family=Oswald:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700;800;900&family=Pacifico&family=Lobster&family=Bebas+Neue&family=Anton&family=Dancing+Script:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:#0f1220; --bg2:#161a2e; --fg:#e8ebf7; --muted:#a9b0cc;
-    --accent:#6c63ff; --accent2:#00d4ff; --card:#1b2038; --border:#2a3055;
-    --input:#12162a;
+    --bg:#0b0f1a; --bg2:#131a2b; --fg:#e6e9f2; --muted:#a9b0cc;
+    --accent:#6c63ff; --accent2:#00d4ff; --card:#161d30; --border:#232a48;
+    --input:#0f1326; --danger:#ff5c7a;
   }
   *{box-sizing:border-box}
-  body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);margin:0;line-height:1.5}
+  body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--fg);margin:0;line-height:1.5}
   a{color:var(--accent2)}
-  header{padding:24px;text-align:center;background:radial-gradient(ellipse at top,#1e2340 0%,var(--bg) 70%)}
-  h1{margin:0;font-size:clamp(2rem,5vw,3rem);background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
-  .tag{color:var(--muted);margin:8px 0 0}
-  .layout{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  header{padding:18px 24px;text-align:center;background:radial-gradient(ellipse at top,#1a1f3a 0%,var(--bg) 70%);border-bottom:1px solid var(--border)}
+  h1{margin:0;font-size:clamp(1.6rem,4vw,2.4rem);background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+  .tag{color:var(--muted);margin:4px 0 0;font-size:.9rem}
+  .toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20}
+  .toolbar button{background:var(--card);color:var(--fg);border:1px solid var(--border);padding:7px 12px;border-radius:8px;cursor:pointer;font-size:.85rem;font-weight:600}
+  .toolbar button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .toolbar button:hover{filter:brightness(1.15)}
+  .toolbar .sep{width:1px;background:var(--border);margin:0 4px}
+  .layout{display:grid;grid-template-columns:380px 1fr 260px;gap:16px;padding:16px;max-width:1600px;margin:0 auto}
+  @media (max-width:1200px){.layout{grid-template-columns:340px 1fr}}
   @media (max-width:900px){.layout{grid-template-columns:1fr}}
-  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;height:fit-content;position:sticky;top:16px;max-height:calc(100vh-32px);overflow:auto}
-  .canvas-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;justify-content:center;min-height:400px}
-  canvas{max-width:100%;height:auto;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:8px}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-  .tab{padding:6px 12px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;font-size:.85rem}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;height:fit-content;position:sticky;top:70px;max-height:calc(100vh-80px);overflow:auto}
+  .canvas-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;align-items:center;justify-content:center;min-height:300px;position:relative}
+  canvas{max-width:100%;height:auto;box-shadow:0 10px 40px rgba(0,0,0,.5);border-radius:8px;cursor:grab}
+  canvas.dragging{cursor:grabbing}
+  .zoom{position:absolute;bottom:12px;right:12px;display:flex;gap:6px}
+  .zoom button{background:rgba(0,0,0,.6);color:#fff;border:1px solid var(--border);padding:4px 8px;border-radius:6px;cursor:pointer;font-size:.8rem}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:transparent;color:var(--muted);cursor:pointer;font-size:.8rem}
   .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
   .section{display:none}
   .section.active{display:block}
-  label{display:block;font-size:.82rem;color:var(--muted);margin:10px 0 4px}
-  input,select,textarea{width:100%;background:var(--input);border:1px solid var(--border);color:var(--fg);padding:8px 10px;border-radius:8px;font-size:.9rem}
-  textarea{min-height:80px;resize:vertical}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-  button{background:var(--accent);color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.9rem;margin-top:8px}
+  .acc{border:1px solid var(--border);border-radius:8px;margin-bottom:8px;overflow:hidden}
+  .acc-head{padding:8px 10px;background:var(--bg2);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:.85rem;font-weight:600}
+  .acc-body{padding:10px;display:none}
+  .acc.open .acc-body{display:block}
+  label{display:block;font-size:.78rem;color:var(--muted);margin:8px 0 3px}
+  input,select,textarea{width:100%;background:var(--input);border:1px solid var(--border);color:var(--fg);padding:7px 9px;border-radius:7px;font-size:.85rem}
+  textarea{min-height:70px;resize:vertical}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+  button{background:var(--accent);color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.85rem;margin-top:6px}
   button.secondary{background:transparent;border:1px solid var(--border);color:var(--fg)}
+  button.danger{background:var(--danger)}
   button:hover{filter:brightness(1.1)}
-  .actions{display:flex;gap:8px;flex-wrap:wrap}
-  .hint{font-size:.78rem;color:var(--muted);margin-top:4px}
-  .colorrow{display:flex;gap:8px;align-items:center}
-  .colorrow input[type=color]{width:48px;height:36px;padding:2px}
-  footer{text-align:center;padding:24px;color:#6b7390;font-size:.85rem;border-top:1px solid var(--border);margin-top:24px}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .hint{font-size:.74rem;color:var(--muted);margin-top:3px}
+  .colorrow{display:flex;gap:6px;align-items:center}
+  .colorrow input[type=color]{width:42px;height:34px;padding:2px;flex-shrink:0}
+  .templates{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+  .templates button{margin:0;font-size:.78rem;padding:6px}
+  .layer-list{max-height:160px;overflow:auto;border:1px solid var(--border);border-radius:7px;padding:6px;background:var(--input)}
+  .layer-item{padding:4px 6px;border-radius:5px;cursor:pointer;font-size:.8rem;display:flex;justify-content:space-between}
+  .layer-item.active{background:var(--accent)}
+  footer{text-align:center;padding:16px;color:#6b7390;font-size:.8rem;border-top:1px solid var(--border);margin-top:16px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border);padding:8px 14px;border-radius:8px;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
 </style>
 </head>
 <body>
 <header>
   <h1>JPG Maker</h1>
-  <p class="tag">Make images with text in your browser. Many settings. No upload. Download as JPG, PNG or WebP.</p>
+  <p class="tag">Make images with text in your browser. Undo/redo, drag text, templates, save/load. No upload.</p>
 </header>
+<div class="toolbar">
+  <button id="undoBtn" title="Ctrl+Z">Undo</button>
+  <button id="redoBtn" title="Ctrl+Y">Redo</button>
+  <div class="sep"></div>
+  <button id="savePresetBtn" class="secondary">Save preset</button>
+  <button id="loadPresetBtn" class="secondary">Load preset</button>
+  <div class="sep"></div>
+  <button id="downloadBtn" class="primary">Download</button>
+  <button id="copyBtn" class="secondary">Copy</button>
+  <button id="resetBtn" class="secondary">Reset</button>
+</div>
 <div class="layout">
   <aside class="panel">
     <div class="tabs">
@@ -57,160 +92,193 @@
     </div>
 
     <div class="section active" id="sec-canvas">
-      <label>Preset size</label>
-      <select id="preset">
-        <option value="custom">Custom</option>
-        <option value="hd" data-w="1920" data-h="1080">HD 1920x1080</option>
-        <option value="4k" data-w="3840" data-h="2160">4K 3840x2160</option>
-        <option value="phone" data-w="1080" data-h="1920">Phone 1080x1920</option>
-        <option value="square" data-w="1080" data-h="1080">Square 1080x1080</option>
-        <option value="thumb" data-w="1280" data-h="720">Thumbnail 1280x720</option>
-        <option value="ig" data-w="1080" data-h="1350">Instagram 1080x1350</option>
-        <option value="tw" data-w="1600" data-h="900">Twitter 1600x900</option>
-        <option value="yt" data-w="2560" data-h="1440">YouTube banner 2560x1440</option>
-      </select>
-      <div class="row">
-        <div><label>Width</label><input type="number" id="width" value="1280" min="1" max="8000"></div>
-        <div><label>Height</label><input type="number" id="height" value="720" min="1" max="8000"></div>
-      </div>
-      <label>Background type</label>
-      <select id="bgType">
-        <option value="color">Solid color</option>
-        <option value="gradient">Gradient</option>
-        <option value="image">Image</option>
-      </select>
-      <div id="bgColorRow">
-        <label>Background color</label>
-        <div class="colorrow"><input type="color" id="bgColor" value="#000000"><input type="text" id="bgColorHex" value="#000000"></div>
-      </div>
-      <div id="bgGradRow" style="display:none">
-        <label>Gradient type</label>
-        <select id="gradType"><option value="linear">Linear</option><option value="radial">Radial</option></select>
-        <label>Gradient angle</label>
-        <input type="range" id="gradAngle" min="0" max="360" value="90">
+      <div class="acc open"><div class="acc-head">Size <span>▾</span></div><div class="acc-body">
+        <label>Preset size</label>
+        <select id="preset">
+          <option value="custom">Custom</option>
+          <option value="hd" data-w="1920" data-h="1080">HD 1920x1080</option>
+          <option value="4k" data-w="3840" data-h="2160">4K 3840x2160</option>
+          <option value="phone" data-w="1080" data-h="1920">Phone 1080x1920</option>
+          <option value="square" data-w="1080" data-h="1080">Square 1080x1080</option>
+          <option value="thumb" data-w="1280" data-h="720">Thumbnail 1280x720</option>
+          <option value="ig" data-w="1080" data-h="1350">Instagram 1080x1350</option>
+          <option value="tw" data-w="1600" data-h="900">Twitter 1600x900</option>
+          <option value="yt" data-w="2560" data-h="1440">YouTube banner 2560x1440</option>
+        </select>
         <div class="row">
-          <div><label>Color 1</label><input type="color" id="grad1" value="#6c63ff"></div>
-          <div><label>Color 2</label><input type="color" id="grad2" value="#00d4ff"></div>
+          <div><label>Width</label><input type="number" id="width" value="1280" min="1" max="8000"></div>
+          <div><label>Height</label><input type="number" id="height" value="720" min="1" max="8000"></div>
         </div>
-        <div class="row">
-          <div><label>Color 3 (optional)</label><input type="color" id="grad3" value="#0f1220"></div>
-          <div><label>Use 3 colors</label><select id="grad3on"><option value="no">No</option><option value="yes">Yes</option></select></div>
+        <label>Export scale</label>
+        <select id="exportScale"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select>
+      </div></div>
+
+      <div class="acc open"><div class="acc-head">Background <span>▾</span></div><div class="acc-body">
+        <label>Background type</label>
+        <select id="bgType">
+          <option value="color">Solid color</option>
+          <option value="gradient">Gradient</option>
+          <option value="image">Image</option>
+        </select>
+        <div id="bgColorRow">
+          <label>Background color</label>
+          <div class="colorrow"><input type="color" id="bgColor" value="#0b0f1a"><input type="text" id="bgColorHex" value="#0b0f1a"></div>
         </div>
-      </div>
-      <div id="bgImgRow" style="display:none">
-        <label>Background image</label>
-        <input type="file" id="bgImage" accept="image/*">
-        <label>Image fit</label>
-        <select id="imgFit"><option value="cover">Cover</option><option value="contain">Contain</option><option value="stretch">Stretch</option></select>
-        <label>Image blur</label>
-        <input type="range" id="imgBlur" min="0" max="20" value="0">
-        <label>Image brightness</label>
-        <input type="range" id="imgBright" min="0" max="200" value="100">
-      </div>
-      <label>Padding (px)</label>
-      <input type="number" id="padding" value="40" min="0" max="500">
-      <label>Border radius (px)</label>
-      <input type="number" id="radius" value="0" min="0" max="500">
-      <label>Border color</label>
-      <div class="colorrow"><input type="color" id="borderColor" value="#ffffff"><input type="text" id="borderColorHex" value="#ffffff"></div>
-      <label>Border width (px)</label>
-      <input type="number" id="borderWidth" value="0" min="0" max="50">
-      <label>Canvas shadow</label>
-      <select id="canvasShadow"><option value="no">No</option><option value="yes">Yes</option></select>
+        <div id="bgGradRow" style="display:none">
+          <label>Gradient type</label>
+          <select id="gradType"><option value="linear">Linear</option><option value="radial">Radial</option></select>
+          <label>Gradient angle</label>
+          <input type="range" id="gradAngle" min="0" max="360" value="90">
+          <div class="row">
+            <div><label>Color 1</label><input type="color" id="grad1" value="#6c63ff"></div>
+            <div><label>Color 2</label><input type="color" id="grad2" value="#00d4ff"></div>
+          </div>
+          <div class="row">
+            <div><label>Color 3</label><input type="color" id="grad3" value="#0f1220"></div>
+            <div><label>Use 3 colors</label><select id="grad3on"><option value="no">No</option><option value="yes">Yes</option></select></div>
+          </div>
+        </div>
+        <div id="bgImgRow" style="display:none">
+          <label>Background image</label>
+          <input type="file" id="bgImage" accept="image/*">
+          <label>Image fit</label>
+          <select id="imgFit"><option value="cover">Cover</option><option value="contain">Contain</option><option value="stretch">Stretch</option></select>
+          <label>Image blur</label>
+          <input type="range" id="imgBlur" min="0" max="20" value="0">
+          <label>Image brightness</label>
+          <input type="range" id="imgBright" min="0" max="200" value="100">
+        </div>
+      </div></div>
+
+      <div class="acc"><div class="acc-head">Canvas shape <span>▾</span></div><div class="acc-body">
+        <label>Padding (px)</label>
+        <input type="number" id="padding" value="40" min="0" max="500">
+        <label>Border radius (px)</label>
+        <input type="number" id="radius" value="0" min="0" max="500">
+        <label>Border color</label>
+        <div class="colorrow"><input type="color" id="borderColor" value="#ffffff"><input type="text" id="borderColorHex" value="#ffffff"></div>
+        <label>Border width (px)</label>
+        <input type="number" id="borderWidth" value="0" min="0" max="50">
+        <label>Canvas shadow</label>
+        <select id="canvasShadow"><option value="no">No</option><option value="yes">Yes</option></select>
+      </div></div>
     </div>
 
     <div class="section" id="sec-text">
-      <label>Text</label>
-      <textarea id="text">Hello World</textarea>
-      <label>Font family</label>
-      <select id="fontFamily">
-        <option value="Inter, system-ui, sans-serif">Inter / System</option>
-        <option value="Arial, sans-serif">Arial</option>
-        <option value="'Times New Roman', serif">Times New Roman</option>
-        <option value="Georgia, serif">Georgia</option>
-        <option value="'Courier New', monospace">Courier New</option>
-        <option value="Verdana, sans-serif">Verdana</option>
-        <option value="'Trebuchet MS', sans-serif">Trebuchet MS</option>
-        <option value="Impact, sans-serif">Impact</option>
-        <option value="'Comic Sans MS', cursive">Comic Sans</option>
-        <option value="monospace">Monospace</option>
-      </select>
-      <div class="row">
-        <div><label>Font size (px)</label><input type="number" id="fontSize" value="72" min="1" max="500"></div>
-        <div><label>Font weight</label><select id="fontWeight"><option>100</option><option>200</option><option>300</option><option>400</option><option selected>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select></div>
-      </div>
-      <div class="row">
-        <div><label>Font style</label><select id="fontStyle"><option value="normal">Normal</option><option value="italic">Italic</option><option value="oblique">Oblique</option></select></div>
-        <div><label>Text transform</label><select id="textTransform"><option value="none">None</option><option value="uppercase">UPPERCASE</option><option value="lowercase">lowercase</option><option value="capitalize">Capitalize</option></select></div>
-      </div>
-      <label>Text color</label>
-      <div class="colorrow"><input type="color" id="textColor" value="#ffffff"><input type="text" id="textColorHex" value="#ffffff"></div>
-      <label>Text alignment</label>
-      <select id="textAlign"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select>
-      <label>Vertical alignment</label>
-      <select id="vAlign"><option value="top">Top</option><option value="middle" selected>Middle</option><option value="bottom">Bottom</option></select>
-      <div class="row">
-        <div><label>Line height</label><input type="number" id="lineHeight" value="1.2" step="0.1" min="0.5" max="5"></div>
-        <div><label>Letter spacing (px)</label><input type="number" id="letterSpacing" value="0" step="0.5" min="-10" max="50"></div>
-      </div>
-      <label>Text opacity</label>
-      <input type="range" id="textOpacity" min="0" max="100" value="100">
-      <label>Rotation (deg)</label>
-      <input type="range" id="rotation" min="-180" max="180" value="0">
-      <label>Skew X (deg)</label>
-      <input type="range" id="skewX" min="-45" max="45" value="0">
-      <label>Skew Y (deg)</label>
-      <input type="range" id="skewY" min="-45" max="45" value="0">
-      <label>Stroke color</label>
-      <div class="colorrow"><input type="color" id="strokeColor" value="#000000"><input type="text" id="strokeColorHex" value="#000000"></div>
-      <label>Stroke width (px)</label>
-      <input type="number" id="strokeWidth" value="0" min="0" max="50">
-      <label>Shadow color</label>
-      <div class="colorrow"><input type="color" id="shadowColor" value="#000000"><input type="text" id="shadowColorHex" value="#000000"></div>
-      <div class="row3">
-        <div><label>Shadow blur</label><input type="number" id="shadowBlur" value="0" min="0" max="100"></div>
-        <div><label>Shadow X</label><input type="number" id="shadowX" value="3" min="-100" max="100"></div>
-        <div><label>Shadow Y</label><input type="number" id="shadowY" value="3" min="-100" max="100"></div>
-      </div>
-      <label>Glow (px)</label>
-      <input type="number" id="glow" value="0" min="0" max="100">
-      <label>Outline (px)</label>
-      <input type="number" id="outline" value="0" min="0" max="20">
+      <div class="acc open"><div class="acc-head">Content <span>▾</span></div><div class="acc-body">
+        <label>Text</label>
+        <textarea id="text">Hello World</textarea>
+        <label>Text position (drag on canvas)</label>
+        <div class="row">
+          <div><label>Offset X</label><input type="number" id="offsetX" value="0"></div>
+          <div><label>Offset Y</label><input type="number" id="offsetY" value="0"></div>
+        </div>
+      </div></div>
+
+      <div class="acc open"><div class="acc-head">Font <span>▾</span></div><div class="acc-body">
+        <label>Font family</label>
+        <select id="fontFamily">
+          <option value="Inter, system-ui, sans-serif">Inter</option>
+          <option value="Roboto, sans-serif">Roboto</option>
+          <option value="Montserrat, sans-serif">Montserrat</option>
+          <option value="Oswald, sans-serif">Oswald</option>
+          <option value="Playfair Display, serif">Playfair Display</option>
+          <option value="Pacifico, cursive">Pacifico</option>
+          <option value="Lobster, cursive">Lobster</option>
+          <option value="Bebas Neue, sans-serif">Bebas Neue</option>
+          <option value="Anton, sans-serif">Anton</option>
+          <option value="Dancing Script, cursive">Dancing Script</option>
+          <option value="Arial, sans-serif">Arial</option>
+          <option value="'Times New Roman', serif">Times New Roman</option>
+          <option value="Georgia, serif">Georgia</option>
+          <option value="'Courier New', monospace">Courier New</option>
+        </select>
+        <div class="row">
+          <div><label>Font size (px)</label><input type="number" id="fontSize" value="72" min="1" max="500"></div>
+          <div><label>Font weight</label><select id="fontWeight"><option>100</option><option>200</option><option>300</option><option>400</option><option selected>500</option><option>600</option><option>700</option><option>800</option><option>900</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Font style</label><select id="fontStyle"><option value="normal">Normal</option><option value="italic">Italic</option><option value="oblique">Oblique</option></select></div>
+          <div><label>Text transform</label><select id="textTransform"><option value="none">None</option><option value="uppercase">UPPERCASE</option><option value="lowercase">lowercase</option><option value="capitalize">Capitalize</option></select></div>
+        </div>
+        <label>Text color</label>
+        <div class="colorrow"><input type="color" id="textColor" value="#ffffff"><input type="text" id="textColorHex" value="#ffffff"></div>
+        <label>Text gradient</label>
+        <select id="textGrad"><option value="no">No</option><option value="yes">Yes</option></select>
+        <div id="textGradRow" style="display:none">
+          <div class="row">
+            <div><label>G1</label><input type="color" id="textGrad1" value="#6c63ff"></div>
+            <div><label>G2</label><input type="color" id="textGrad2" value="#00d4ff"></div>
+          </div>
+        </div>
+      </div></div>
+
+      <div class="acc"><div class="acc-head">Layout <span>▾</span></div><div class="acc-body">
+        <label>Text alignment</label>
+        <select id="textAlign"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select>
+        <label>Vertical alignment</label>
+        <select id="vAlign"><option value="top">Top</option><option value="middle" selected>Middle</option><option value="bottom">Bottom</option></select>
+        <div class="row">
+          <div><label>Line height</label><input type="number" id="lineHeight" value="1.2" step="0.1" min="0.5" max="5"></div>
+          <div><label>Letter spacing (px)</label><input type="number" id="letterSpacing" value="0" step="0.5" min="-10" max="50"></div>
+        </div>
+        <label>Text opacity</label>
+        <input type="range" id="textOpacity" min="0" max="100" value="100">
+      </div></div>
+
+      <div class="acc"><div class="acc-head">Transform <span>▾</span></div><div class="acc-body">
+        <label>Rotation (deg)</label>
+        <input type="range" id="rotation" min="-180" max="180" value="0">
+        <label>Skew X (deg)</label>
+        <input type="range" id="skewX" min="-45" max="45" value="0">
+        <label>Skew Y (deg)</label>
+        <input type="range" id="skewY" min="-45" max="45" value="0">
+      </div></div>
+
+      <div class="acc"><div class="acc-head">Stroke & shadow <span>▾</span></div><div class="acc-body">
+        <label>Stroke color</label>
+        <div class="colorrow"><input type="color" id="strokeColor" value="#000000"><input type="text" id="strokeColorHex" value="#000000"></div>
+        <label>Stroke width (px)</label>
+        <input type="number" id="strokeWidth" value="0" min="0" max="50">
+        <label>Shadow color</label>
+        <div class="colorrow"><input type="color" id="shadowColor" value="#000000"><input type="text" id="shadowColorHex" value="#000000"></div>
+        <div class="row3">
+          <div><label>Shadow blur</label><input type="number" id="shadowBlur" value="0" min="0" max="100"></div>
+          <div><label>Shadow X</label><input type="number" id="shadowX" value="3" min="-100" max="100"></div>
+          <div><label>Shadow Y</label><input type="number" id="shadowY" value="3" min="-100" max="100"></div>
+        </div>
+        <label>Glow (px)</label>
+        <input type="number" id="glow" value="0" min="0" max="100">
+        <label>Outline (px)</label>
+        <input type="number" id="outline" value="0" min="0" max="20">
+      </div></div>
     </div>
 
     <div class="section" id="sec-effects">
-      <label>Brightness (%)</label>
-      <input type="range" id="brightness" min="0" max="300" value="100">
-      <label>Contrast (%)</label>
-      <input type="range" id="contrast" min="0" max="300" value="100">
-      <label>Saturation (%)</label>
-      <input type="range" id="saturation" min="0" max="300" value="100">
-      <label>Hue rotate (deg)</label>
-      <input type="range" id="hue" min="0" max="360" value="0">
-      <label>Blur (px)</label>
-      <input type="range" id="blur" min="0" max="20" value="0">
-      <label>Grayscale (%)</label>
-      <input type="range" id="grayscale" min="0" max="100" value="0">
-      <label>Sepia (%)</label>
-      <input type="range" id="sepia" min="0" max="100" value="0">
-      <label>Invert (%)</label>
-      <input type="range" id="invert" min="0" max="100" value="0">
-      <label>Overlay color</label>
-      <div class="colorrow"><input type="color" id="overlayColor" value="#000000"><input type="text" id="overlayColorHex" value="#000000"></div>
-      <label>Overlay opacity (%)</label>
-      <input type="range" id="overlayOpacity" min="0" max="100" value="0">
-      <label>Vignette (%)</label>
-      <input type="range" id="vignette" min="0" max="100" value="0">
-      <label>Noise (%)</label>
-      <input type="range" id="noise" min="0" max="100" value="0">
-      <label>Pattern</label>
-      <select id="pattern"><option value="none">None</option><option value="dots">Dots</option><option value="grid">Grid</option><option value="lines">Lines</option><option value="diagonal">Diagonal</option></select>
-      <label>Pattern opacity (%)</label>
-      <input type="range" id="patternOpacity" min="0" max="100" value="20">
-      <label>Watermark text</label>
-      <input type="text" id="watermark" value="">
-      <label>Watermark opacity (%)</label>
-      <input type="range" id="watermarkOpacity" min="0" max="100" value="40">
+      <div class="acc open"><div class="acc-head">Color adjustments <span>▾</span></div><div class="acc-body">
+        <label>Brightness (%)</label><input type="range" id="brightness" min="0" max="300" value="100">
+        <label>Contrast (%)</label><input type="range" id="contrast" min="0" max="300" value="100">
+        <label>Saturation (%)</label><input type="range" id="saturation" min="0" max="300" value="100">
+        <label>Hue rotate (deg)</label><input type="range" id="hue" min="0" max="360" value="0">
+        <label>Blur (px)</label><input type="range" id="blur" min="0" max="20" value="0">
+        <label>Grayscale (%)</label><input type="range" id="grayscale" min="0" max="100" value="0">
+        <label>Sepia (%)</label><input type="range" id="sepia" min="0" max="100" value="0">
+        <label>Invert (%)</label><input type="range" id="invert" min="0" max="100" value="0">
+      </div></div>
+      <div class="acc"><div class="acc-head">Overlays <span>▾</span></div><div class="acc-body">
+        <label>Overlay color</label>
+        <div class="colorrow"><input type="color" id="overlayColor" value="#000000"><input type="text" id="overlayColorHex" value="#000000"></div>
+        <label>Overlay opacity (%)</label><input type="range" id="overlayOpacity" min="0" max="100" value="0">
+        <label>Vignette (%)</label><input type="range" id="vignette" min="0" max="100" value="0">
+        <label>Noise (%)</label><input type="range" id="noise" min="0" max="100" value="0">
+      </div></div>
+      <div class="acc"><div class="acc-head">Pattern & watermark <span>▾</span></div><div class="acc-body">
+        <label>Pattern</label>
+        <select id="pattern"><option value="none">None</option><option value="dots">Dots</option><option value="grid">Grid</option><option value="lines">Lines</option><option value="diagonal">Diagonal</option></select>
+        <label>Pattern opacity (%)</label><input type="range" id="patternOpacity" min="0" max="100" value="20">
+        <label>Watermark text</label><input type="text" id="watermark" value="">
+        <label>Watermark opacity (%)</label><input type="range" id="watermarkOpacity" min="0" max="100" value="40">
+      </div></div>
     </div>
 
     <div class="section" id="sec-output">
@@ -220,22 +288,38 @@
       <input type="range" id="quality" min="1" max="100" value="92">
       <label>File name</label>
       <input type="text" id="filename" value="image">
-      <div class="actions">
-        <button id="downloadBtn">Download</button>
-        <button id="copyBtn" class="secondary">Copy to clipboard</button>
-        <button id="resetBtn" class="secondary">Reset</button>
-      </div>
-      <p class="hint">Everything runs locally in your browser. No image is uploaded.</p>
+      <p class="hint">Everything runs locally. No image is uploaded.</p>
     </div>
   </aside>
 
   <main>
     <div class="canvas-wrap">
       <canvas id="canvas"></canvas>
+      <div class="zoom">
+        <button id="zoomOut">-</button>
+        <button id="zoomIn">+</button>
+        <button id="zoomReset">1:1</button>
+      </div>
     </div>
   </main>
+
+  <aside class="panel">
+    <h3 style="margin:0 0 8px;font-size:1rem">Templates</h3>
+    <div class="templates">
+      <button class="secondary" data-tpl="quote">Quote</button>
+      <button class="secondary" data-tpl="poster">Poster</button>
+      <button class="secondary" data-tpl="meme">Meme</button>
+      <button class="secondary" data-tpl="wallpaper">Wallpaper</button>
+      <button class="secondary" data-tpl="card">Card</button>
+      <button class="secondary" data-tpl="banner">Banner</button>
+    </div>
+    <h3 style="margin:12px 0 8px;font-size:1rem">Tips</h3>
+    <p class="hint">Drag on the canvas to move text. Use Ctrl+Z / Ctrl+Y for undo/redo. Save preset stores all settings in your browser.</p>
+    <p class="hint">Export scale multiplies resolution for crisp downloads.</p>
+  </aside>
 </div>
 <footer>JPG Maker — open source. Hosted on GitHub Pages.</footer>
+<div class="toast" id="toast"></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -243,9 +327,77 @@ const canvas = $('canvas');
 const ctx = canvas.getContext('2d');
 
 let bgImage = null;
+let zoom = 1;
+let isDragging = false, dragStart = null, dragOffsetStart = null;
+let textBounds = null;
+let history = { undo: [], redo: [], last: null, timer: null };
 
 function val(id){ return $(id).value; }
 function num(id){ return Number(val(id)); }
+
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+
+function allInputs(){
+  return Array.from(document.querySelectorAll('input,select,textarea')).map(e=>e.id).filter(Boolean);
+}
+
+function getState(){
+  const s = {};
+  allInputs().forEach(id => { s[id] = $(id).value; });
+  if (bgImage) {
+    try { const c=document.createElement('canvas'); c.width=bgImage.width; c.height=bgImage.height; c.getContext('2d').drawImage(bgImage,0,0); s.__bg = c.toDataURL(); } catch(e){}
+  } else s.__bg = null;
+  return s;
+}
+
+function setState(s){
+  allInputs().forEach(id => { if (s[id] !== undefined) $(id).value = s[id]; });
+  // bg image
+  if (s.__bg) {
+    const img = new Image();
+    img.onload = () => { bgImage = img; render(); };
+    img.src = s.__bg;
+  } else bgImage = null;
+  // toggles
+  $('bgColorRow').style.display = val('bgType')==='color' ? '' : 'none';
+  $('bgGradRow').style.display = val('bgType')==='gradient' ? '' : 'none';
+  $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
+  $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
+  render();
+}
+
+function pushHistory(){
+  const s = getState();
+  if (history.last && JSON.stringify(history.last) === JSON.stringify(s)) return;
+  history.undo.push(history.last ? history.last : s);
+  history.last = s;
+  history.redo = [];
+  if (history.undo.length > 50) history.undo.shift();
+}
+
+function scheduleHistory(){
+  clearTimeout(history.timer);
+  history.timer = setTimeout(pushHistory, 400);
+}
+
+function undo(){
+  if (!history.undo.length) return;
+  const prev = history.undo.pop();
+  const cur = getState();
+  history.redo.push(cur);
+  history.last = prev;
+  setState(prev);
+  toast('Undo');
+}
+function redo(){
+  if (!history.redo.length) return;
+  const next = history.redo.pop();
+  const cur = getState();
+  history.undo.push(cur);
+  history.last = next;
+  setState(next);
+  toast('Redo');
+}
 
 function transformText(t){
   const mode = val('textTransform');
@@ -253,24 +405,6 @@ function transformText(t){
   if (mode === 'lowercase') return t.toLowerCase();
   if (mode === 'capitalize') return t.replace(/\b\w/g, c => c.toUpperCase());
   return t;
-}
-
-function wrapText(text, font, maxWidth) {
-  const words = text.split(/\s+/);
-  const lines = [];
-  let cur = '';
-  for (const w of words) {
-    const test = cur ? cur + ' ' + w : w;
-    if (ctx.measureText(test).width <= maxWidth || !cur) cur = test;
-    else { lines.push(cur); cur = w; }
-  }
-  if (cur) lines.push(cur);
-  // handle explicit newlines
-  const out = [];
-  for (const para of text.split('\n')) {
-    // re-wrap each paragraph by reconstructing
-  }
-  return lines;
 }
 
 function applyPreset(){
@@ -282,9 +416,30 @@ function applyPreset(){
   }
 }
 
+function roundRect(ctx,x,y,w,h,r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
 function render(){
-  const w = num('width'), h = num('height');
+  const scale = num('exportScale') || 1;
+  const w = num('width')*scale, h = num('height')*scale;
   canvas.width = w; canvas.height = h;
+  canvas.style.width = (num('width')*zoom) + 'px';
+  canvas.style.height = (num('height')*zoom) + 'px';
+
+  const pad = num('padding')*scale;
+  const radius = num('radius')*scale;
+
+  // clip rounded
+  ctx.save();
+  if (radius > 0) { roundRect(ctx,0,0,w,h,radius); ctx.clip(); }
 
   // background
   const bgType = val('bgType');
@@ -311,15 +466,15 @@ function render(){
     ctx.fillStyle = grad;
     ctx.fillRect(0,0,w,h);
   } else if (bgType === 'image' && bgImage) {
-    ctx.filter = `blur(${num('imgBlur')}px) brightness(${num('imgBright')/100})`;
+    ctx.filter = `blur(${num('imgBlur')*scale}px) brightness(${num('imgBright')/100})`;
     const fit = val('imgFit');
     if (fit === 'stretch') {
       ctx.drawImage(bgImage, 0, 0, w, h);
     } else {
-      const scale = fit === 'cover'
+      const scalef = fit === 'cover'
         ? Math.max(w/bgImage.width, h/bgImage.height)
         : Math.min(w/bgImage.width, h/bgImage.height);
-      const dw = bgImage.width*scale, dh = bgImage.height*scale;
+      const dw = bgImage.width*scalef, dh = bgImage.height*scalef;
       const dx = (w-dw)/2, dy = (h-dh)/2;
       ctx.drawImage(bgImage, dx, dy, dw, dh);
     }
@@ -328,8 +483,8 @@ function render(){
     ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h);
   }
 
-  // filters on whole canvas via offscreen? Apply as global filter before overlays by re-drawing? Simpler: apply ctx.filter for effects on subsequent draws only; background already done. We'll apply effects to overlays/text via filter string.
-  const filterStr = `brightness(${num('brightness')/100}) contrast(${num('contrast')/100}) saturate(${num('saturation')/100}) hue-rotate(${num('hue')}deg) blur(${num('blur')}px) grayscale(${num('grayscale')/100}) sepia(${num('sepia')/100}) invert(${num('invert')/100})`;
+  // filter string for overlays/text
+  const filterStr = `brightness(${num('brightness')/100}) contrast(${num('contrast')/100}) saturate(${num('saturation')/100}) hue-rotate(${num('hue')}deg) blur(${num('blur')*scale}px) grayscale(${num('grayscale')/100}) sepia(${num('sepia')/100}) invert(${num('invert')/100})`;
   ctx.filter = filterStr;
 
   // overlay
@@ -348,9 +503,9 @@ function render(){
     ctx.globalAlpha = patOp;
     ctx.strokeStyle = 'rgba(255,255,255,0.6)';
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    const step = 40;
+    const step = 40*scale;
     if (pat === 'dots') {
-      for (let y=step/2;y<h;y+=step) for (let x=step/2;x<w;x+=step){ ctx.beginPath(); ctx.arc(x,y,2,0,Math.PI*2); ctx.fill(); }
+      for (let y=step/2;y<h;y+=step) for (let x=step/2;x<w;x+=step){ ctx.beginPath(); ctx.arc(x,y,2*scale,0,Math.PI*2); ctx.fill(); }
     } else if (pat === 'grid') {
       ctx.beginPath();
       for (let x=0;x<w;x+=step){ ctx.moveTo(x,0); ctx.lineTo(x,h); }
@@ -394,22 +549,21 @@ function render(){
   // text
   const rawText = val('text');
   const text = transformText(rawText);
-  const fontSize = num('fontSize');
+  const fontSize = num('fontSize')*scale;
   const fontFamily = val('fontFamily');
   const fontWeight = val('fontWeight');
   const fontStyle = val('fontStyle');
   ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
   ctx.textAlign = val('textAlign');
   ctx.textBaseline = 'top';
-  const letterSpacing = num('letterSpacing');
-  // canvas doesn't support letterSpacing in all browsers; use manual if needed. We'll approximate by drawing char by char when spacing !=0.
   const lineHeight = num('lineHeight');
-  const lines = text.split('\n');
-  // wrap based on padding
-  const pad = num('padding');
-  const maxTextW = w - pad*2;
+  const letterSpacing = num('letterSpacing')*scale;
+  const padT = pad;
+  const maxTextW = w - padT*2;
+
+  const linesIn = text.split('\n');
   const wrapped = [];
-  for (const line of lines) {
+  for (const line of linesIn) {
     const words = line.split(/\s+/);
     let cur = '';
     for (const wd of words) {
@@ -424,70 +578,73 @@ function render(){
   const totalH = wrapped.length * fontSize * lineHeight;
   let startY;
   const vAlign = val('vAlign');
-  if (vAlign === 'top') startY = pad;
-  else if (vAlign === 'bottom') startY = h - pad - totalH;
+  if (vAlign === 'top') startY = padT;
+  else if (vAlign === 'bottom') startY = h - padT - totalH;
   else startY = (h - totalH)/2;
+  startY += num('offsetY')*scale;
 
   const opacity = num('textOpacity')/100;
   const rot = num('rotation') * Math.PI/180;
   const skewX = num('skewX') * Math.PI/180;
   const skewY = num('skewY') * Math.PI/180;
 
-  // text position x
   let x;
   const align = val('textAlign');
-  if (align === 'left') x = pad;
-  else if (align === 'right') x = w - pad;
+  if (align === 'left') x = padT;
+  else if (align === 'right') x = w - padT;
   else x = w/2;
+  x += num('offsetX')*scale;
 
   ctx.save();
   ctx.globalAlpha = opacity;
-  // shadow
   ctx.shadowColor = val('shadowColor');
-  ctx.shadowBlur = num('shadowBlur');
-  ctx.shadowOffsetX = num('shadowX');
-  ctx.shadowOffsetY = num('shadowY');
+  ctx.shadowBlur = num('shadowBlur')*scale;
+  ctx.shadowOffsetX = num('shadowX')*scale;
+  ctx.shadowOffsetY = num('shadowY')*scale;
 
-  // apply transform around center
   ctx.translate(w/2, h/2);
   ctx.rotate(rot);
   ctx.transform(1, Math.tan(skewY), Math.tan(skewX), 1, 0, 0);
   ctx.translate(-w/2, -h/2);
 
-  // stroke
-  const sw = num('strokeWidth');
+  const sw = num('strokeWidth')*scale;
   if (sw > 0) {
     ctx.lineWidth = sw;
     ctx.strokeStyle = val('strokeColor');
   }
-  // glow
-  const glow = num('glow');
+  const glow = num('glow')*scale;
   if (glow > 0) {
     ctx.shadowColor = val('textColor');
     ctx.shadowBlur = glow;
   }
+  const outline = num('outline')*scale;
 
-  const outline = num('outline');
+  // text gradient
+  let textFill = val('textColor');
+  if (val('textGrad') === 'yes') {
+    const g = ctx.createLinearGradient(x, startY, x, startY+totalH);
+    g.addColorStop(0, val('textGrad1'));
+    g.addColorStop(1, val('textGrad2'));
+    textFill = g;
+  }
 
   let y = startY;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const line of wrapped) {
-    // draw outline
     if (outline > 0) {
       ctx.lineWidth = outline*2;
-      ctx.strokeStyle = val('bgColor') === 'transparent' ? '#000' : val('bgColor');
+      ctx.strokeStyle = val('bgColor');
       ctx.strokeText(line, x, y);
     }
     if (sw > 0) ctx.strokeText(line, x, y);
-    ctx.fillStyle = val('textColor');
-    // manual letter spacing
+    ctx.fillStyle = textFill;
     if (letterSpacing !== 0) {
-      let cx = x;
-      // compute total width
       let totalW = 0;
       for (const ch of line) totalW += ctx.measureText(ch).width + letterSpacing;
       totalW -= letterSpacing;
-      if (align === 'center') cx = (w - totalW)/2;
-      else if (align === 'right') cx = w - pad - totalW;
+      let cx = x;
+      if (align === 'center') cx = (w - totalW)/2 + num('offsetX')*scale;
+      else if (align === 'right') cx = w - padT - totalW + num('offsetX')*scale;
       for (const ch of line) {
         ctx.fillText(ch, cx, y);
         cx += ctx.measureText(ch).width + letterSpacing;
@@ -495,19 +652,23 @@ function render(){
     } else {
       ctx.fillText(line, x, y);
     }
+    const m = ctx.measureText(line);
+    minX = Math.min(minX, x - (align==='center'? m.width/2 : (align==='right'? m.width : 0)));
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + (align==='center'? m.width/2 : (align==='left'? m.width : 0)));
+    maxY = Math.max(maxY, y + fontSize*lineHeight);
     y += fontSize * lineHeight;
   }
-
+  textBounds = { x:minX, y:minY, w:maxX-minX, h:maxY-minY, scale };
   ctx.restore();
   ctx.filter = 'none';
 
   // border
-  const bw = num('borderWidth');
+  const bw = num('borderWidth')*scale;
   if (bw > 0) {
     ctx.strokeStyle = val('borderColor');
     ctx.lineWidth = bw;
-    const r = num('radius');
-    roundRect(ctx, bw/2, bw/2, w-bw, h-bw, r);
+    roundRect(ctx, bw/2, bw/2, w-bw, h-bw, num('radius')*scale);
     ctx.stroke();
   }
 
@@ -519,21 +680,12 @@ function render(){
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(wm, w - pad, h - pad);
+    ctx.fillText(wm, w - padT, h - padT);
     ctx.globalAlpha = 1;
   }
 
-  // canvas shadow visual only (skip)
-}
-
-function roundRect(ctx,x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);
-  ctx.arcTo(x,y,x+w,y,r);
-  ctx.closePath();
+  // restore clip
+  ctx.restore();
 }
 
 function download(){
@@ -541,6 +693,7 @@ function download(){
   const ext = format === 'image/png' ? 'png' : (format === 'image/webp' ? 'webp' : 'jpg');
   const name = (val('filename') || 'image') + '.' + ext;
   const q = num('quality')/100;
+  // render at export scale already; canvas already scaled
   canvas.toBlob(blob => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -554,9 +707,33 @@ async function copy(){
   try {
     canvas.toBlob(async blob => {
       await navigator.clipboard.write([new ClipboardItem({[blob.type]: blob})]);
-      alert('Copied to clipboard');
+      toast('Copied to clipboard');
     }, val('format'), num('quality')/100);
-  } catch(e){ alert('Clipboard not supported'); }
+  } catch(e){ toast('Clipboard not supported'); }
+}
+
+// templates
+const templates = {
+  quote: { width:1080,height:1080,bgType:'gradient',grad1:'#1e1b4b',grad2:'#312e81',text:'"Stay hungry,\nstay foolish."', fontSize:48,textColor:'#ffffff',textAlign:'center',vAlign:'middle' },
+  poster: { width:1080,height:1920,bgType:'color',bgColor:'#000000',text:'BIG EVENT', fontSize:120,fontWeight:'900',textColor:'#ff5c7a',textAlign:'center',vAlign:'middle',glow:20 },
+  meme: { width:800,height:600,bgType:'color',bgColor:'#ffffff',text:'Top text\nBottom text', fontSize:48,fontWeight:'900',textColor:'#000000',strokeColor:'#ffffff',strokeWidth:4,textAlign:'center',vAlign:'top' },
+  wallpaper: { width:1920,height:1080,bgType:'gradient',gradType:'radial',grad1:'#0f172a',grad2:'#1e3a8a',text:'WALLPAPER', fontSize:96,fontWeight:'800',textColor:'#e0e7ff',letterSpacing:8,textAlign:'center',vAlign:'middle' },
+  card: { width:1000,height:600,bgType:'color',bgColor:'#f8fafc',text:'Happy Birthday', fontSize:64,fontFamily:"Pacifico, cursive",textColor:'#db2777',textAlign:'center',vAlign:'middle',radius:24,borderWidth:2,borderColor:'#f9a8d4' },
+  banner: { width:1600,height:400,bgType:'gradient',grad1:'#6c63ff',grad2:'#00d4ff',text:'ANNOUNCEMENT', fontSize:72,fontWeight:'800',textColor:'#ffffff',textAlign:'center',vAlign:'middle',letterSpacing:4 }
+};
+
+function applyTemplate(name){
+  const t = templates[name];
+  if (!t) return;
+  Object.keys(t).forEach(k => { if ($(k)) $(k).value = t[k]; });
+  // toggles
+  $('bgColorRow').style.display = val('bgType')==='color' ? '' : 'none';
+  $('bgGradRow').style.display = val('bgType')==='gradient' ? '' : 'none';
+  $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
+  $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
+  render();
+  pushHistory();
+  toast('Template applied');
 }
 
 // events
@@ -569,48 +746,116 @@ document.querySelectorAll('.tab').forEach(t => {
   });
 });
 
-$('preset').addEventListener('change', () => { applyPreset(); render(); });
-['width','height','bgType','bgColor','bgColorHex','gradType','gradAngle','grad1','grad2','grad3','grad3on','imgFit','imgBlur','imgBright','padding','radius','borderColor','borderColorHex','borderWidth','canvasShadow',
- 'text','fontFamily','fontSize','fontWeight','fontStyle','textTransform','textColor','textColorHex','textAlign','vAlign','lineHeight','letterSpacing','textOpacity','rotation','skewX','skewY','strokeColor','strokeColorHex','strokeWidth','shadowColor','shadowColorHex','shadowBlur','shadowX','shadowY','glow','outline',
- 'brightness','contrast','saturation','hue','blur','grayscale','sepia','invert','overlayColor','overlayColorHex','overlayOpacity','vignette','noise','pattern','patternOpacity','watermark','watermarkOpacity',
- 'format','quality','filename'].forEach(id => {
-  const el = $(id);
-  if (el) el.addEventListener('input', render);
-  if (el) el.addEventListener('change', render);
+document.querySelectorAll('.acc-head').forEach(h => {
+  h.addEventListener('click', () => h.parentElement.classList.toggle('open'));
 });
 
-$('bgColor').addEventListener('input', e => $('bgColorHex').value = e.target.value);
-$('bgColorHex').addEventListener('input', e => { $('bgColor').value = e.target.value; render(); });
-$('textColor').addEventListener('input', e => $('textColorHex').value = e.target.value);
-$('textColorHex').addEventListener('input', e => { $('textColor').value = e.target.value; render(); });
-$('borderColor').addEventListener('input', e => $('borderColorHex').value = e.target.value);
-$('borderColorHex').addEventListener('input', e => { $('borderColor').value = e.target.value; render(); });
-$('strokeColor').addEventListener('input', e => $('strokeColorHex').value = e.target.value);
-$('strokeColorHex').addEventListener('input', e => { $('strokeColor').value = e.target.value; render(); });
-$('shadowColor').addEventListener('input', e => $('shadowColorHex').value = e.target.value);
-$('shadowColorHex').addEventListener('input', e => { $('shadowColor').value = e.target.value; render(); });
-$('overlayColor').addEventListener('input', e => $('overlayColorHex').value = e.target.value);
-$('overlayColorHex').addEventListener('input', e => { $('overlayColor').value = e.target.value; render(); });
-
+$('preset').addEventListener('change', () => { applyPreset(); render(); scheduleHistory(); });
 $('bgType').addEventListener('change', () => {
   $('bgColorRow').style.display = val('bgType')==='color' ? '' : 'none';
   $('bgGradRow').style.display = val('bgType')==='gradient' ? '' : 'none';
   $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
-  render();
+  render(); scheduleHistory();
 });
+$('textGrad').addEventListener('change', () => {
+  $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
+  render(); scheduleHistory();
+});
+
+const inputIds = allInputs();
+inputIds.forEach(id => {
+  const el = $(id);
+  if (!el) return;
+  el.addEventListener('input', () => { render(); scheduleHistory(); });
+  el.addEventListener('change', () => { render(); scheduleHistory(); });
+});
+
+// color sync
+function syncColor(colorId, hexId){
+  $(colorId).addEventListener('input', e => { $(hexId).value = e.target.value; render(); scheduleHistory(); });
+  $(hexId).addEventListener('input', e => { $(colorId).value = e.target.value; render(); scheduleHistory(); });
+}
+syncColor('bgColor','bgColorHex');
+syncColor('textColor','textColorHex');
+syncColor('borderColor','borderColorHex');
+syncColor('strokeColor','strokeColorHex');
+syncColor('shadowColor','shadowColorHex');
+syncColor('overlayColor','overlayColorHex');
 
 $('bgImage').addEventListener('change', e => {
   const f = e.target.files[0];
   if (!f) return;
   const r = new FileReader();
-  r.onload = ev => { const img = new Image(); img.onload = () => { bgImage = img; render(); }; img.src = ev.target.result; };
+  r.onload = ev => { const img = new Image(); img.onload = () => { bgImage = img; render(); scheduleHistory(); }; img.src = ev.target.result; };
   r.readAsDataURL(f);
 });
 
+// drag
+function canvasCoords(e){
+  const rect = canvas.getBoundingClientRect();
+  const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+  return {x:cx,y:cy};
+}
+canvas.addEventListener('mousedown', e => {
+  if (!textBounds) return;
+  const {x,y} = canvasCoords(e);
+  const b = textBounds;
+  if (x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) {
+    isDragging = true;
+    canvas.classList.add('dragging');
+    dragStart = {x,y};
+    dragOffsetStart = {x: num('offsetX'), y: num('offsetY')};
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  const {x,y} = canvasCoords(e);
+  const dx = (x - dragStart.x) / (textBounds.scale || 1);
+  const dy = (y - dragStart.y) / (textBounds.scale || 1);
+  $('offsetX').value = Math.round(dragOffsetStart.x + dx);
+  $('offsetY').value = Math.round(dragOffsetStart.y + dy);
+  render();
+});
+window.addEventListener('mouseup', () => {
+  if (isDragging) { isDragging = false; canvas.classList.remove('dragging'); scheduleHistory(); }
+});
+
+// zoom
+$('zoomIn').addEventListener('click', () => { zoom = Math.min(4, zoom*1.25); render(); });
+$('zoomOut').addEventListener('click', () => { zoom = Math.max(0.25, zoom/1.25); render(); });
+$('zoomReset').addEventListener('click', () => { zoom = 1; render(); });
+
+// templates
+document.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => applyTemplate(b.dataset.tpl)));
+
+// toolbar
 $('downloadBtn').addEventListener('click', download);
 $('copyBtn').addEventListener('click', copy);
-$('resetBtn').addEventListener('click', () => location.reload());
+$('undoBtn').addEventListener('click', undo);
+$('redoBtn').addEventListener('click', redo);
+$('resetBtn').addEventListener('click', () => { if (confirm('Reset all settings?')) location.reload(); });
+$('savePresetBtn').addEventListener('click', () => {
+  localStorage.setItem('jpgmaker_preset', JSON.stringify(getState()));
+  toast('Preset saved');
+});
+$('loadPresetBtn').addEventListener('click', () => {
+  const s = localStorage.getItem('jpgmaker_preset');
+  if (!s) { toast('No saved preset'); return; }
+  setState(JSON.parse(s));
+  pushHistory();
+  toast('Preset loaded');
+});
 
+// keyboard
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+  if ((e.ctrlKey||e.metaKey) && (e.key === 'y' || (e.shiftKey && e.key === 'Z'))) { e.preventDefault(); redo(); }
+  if ((e.ctrlKey||e.metaKey) && e.key === 's') { e.preventDefault(); download(); }
+});
+
+// init history
+history.last = getState();
 render();
 </script>
 </body>
