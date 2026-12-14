@@ -224,6 +224,20 @@
         </div>
         <label>Text opacity</label>
         <input type="range" id="textOpacity" min="0" max="100" value="100">
+        <label>Text blend mode</label>
+        <select id="blendMode"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option><option value="color-dodge">Color dodge</option><option value="color-burn">Color burn</option><option value="hard-light">Hard light</option><option value="soft-light">Soft light</option><option value="difference">Difference</option><option value="exclusion">Exclusion</option></select>
+        <label>Text background</label>
+        <select id="textBg"><option value="no">No</option><option value="yes">Yes</option></select>
+        <div id="textBgRow" style="display:none">
+          <label>Text bg color</label>
+          <div class="colorrow"><input type="color" id="textBgColor" value="#000000"><input type="text" id="textBgColorHex" value="#000000"></div>
+          <label>Text bg opacity (%)</label>
+          <input type="range" id="textBgOpacity" min="0" max="100" value="60">
+          <label>Text bg padding (px)</label>
+          <input type="number" id="textBgPad" value="16" min="0" max="100">
+          <label>Text bg radius (px)</label>
+          <input type="number" id="textBgRadius" value="12" min="0" max="100">
+        </div>
       </div></div>
 
       <div class="acc"><div class="acc-head">Transform <span>▾</span></div><div class="acc-body">
@@ -596,6 +610,7 @@ function render(){
   x += num('offsetX')*scale;
 
   ctx.save();
+  ctx.globalCompositeOperation = val('blendMode');
   ctx.globalAlpha = opacity;
   ctx.shadowColor = val('shadowColor');
   ctx.shadowBlur = num('shadowBlur')*scale;
@@ -626,6 +641,31 @@ function render(){
     g.addColorStop(0, val('textGrad1'));
     g.addColorStop(1, val('textGrad2'));
     textFill = g;
+  }
+
+  // precompute text bounds for background box
+  let maxLineWidth = 0;
+  for (const line of wrapped) {
+    let lw = ctx.measureText(line).width;
+    if (letterSpacing !== 0) lw += letterSpacing * Math.max(0, line.length - 1);
+    maxLineWidth = Math.max(maxLineWidth, lw);
+  }
+  let boxMinX, boxMaxX;
+  if (align === 'center') { boxMinX = x - maxLineWidth/2; boxMaxX = x + maxLineWidth/2; }
+  else if (align === 'right') { boxMinX = x - maxLineWidth; boxMaxX = x; }
+  else { boxMinX = x; boxMaxX = x + maxLineWidth; }
+  const boxMinY = startY;
+  const boxMaxY = startY + totalH;
+
+  // text background box
+  if (val('textBg') === 'yes') {
+    const tbp = num('textBgPad')*scale;
+    const tbr = num('textBgRadius')*scale;
+    ctx.globalAlpha = num('textBgOpacity')/100;
+    ctx.fillStyle = val('textBgColor');
+    roundRect(ctx, boxMinX-tbp, boxMinY-tbp, (boxMaxX-boxMinX)+tbp*2, (boxMaxY-boxMinY)+tbp*2, tbr);
+    ctx.fill();
+    ctx.globalAlpha = opacity;
   }
 
   let y = startY;
@@ -757,8 +797,12 @@ $('bgType').addEventListener('change', () => {
   $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
   render(); scheduleHistory();
 });
-$('textGrad').addEventListener('change', () => {
+  $('textGrad').addEventListener('change', () => {
   $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
+  render(); scheduleHistory();
+});
+  $('textBg').addEventListener('change', () => {
+  $('textBgRow').style.display = val('textBg')==='yes' ? '' : 'none';
   render(); scheduleHistory();
 });
 
@@ -781,6 +825,7 @@ syncColor('borderColor','borderColorHex');
 syncColor('strokeColor','strokeColorHex');
 syncColor('shadowColor','shadowColorHex');
 syncColor('overlayColor','overlayColorHex');
+syncColor('textBgColor','textBgColorHex');
 
 $('bgImage').addEventListener('change', e => {
   const f = e.target.files[0];
@@ -855,6 +900,8 @@ window.addEventListener('keydown', e => {
 });
 
 // init history
+if ($('textBgRow')) $('textBgRow').style.display = val('textBg')==='yes' ? '' : 'none';
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
 history.last = getState();
 render();
 </script>
