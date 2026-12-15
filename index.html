@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>JPG Maker — Make images with text</title>
-<meta name="description" content="Make JPG, PNG and WebP images with text. Many settings. Runs in your browser.">
+<meta name="description" content="Make JPG, PNG and WebP images with multiple text layers and editable images. Many settings. Runs in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Roboto:wght@300;400;500;700;900&family=Montserrat:wght@300;400;500;600;700;800;900&family=Oswald:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700;800;900&family=Pacifico&family=Lobster&family=Bebas+Neue&family=Anton&family=Dancing+Script:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -58,9 +58,10 @@
   .colorrow input[type=color]{width:42px;height:34px;padding:2px;flex-shrink:0}
   .templates{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
   .templates button{margin:0;font-size:.78rem;padding:6px}
-  .layer-list{max-height:160px;overflow:auto;border:1px solid var(--border);border-radius:7px;padding:6px;background:var(--input)}
-  .layer-item{padding:4px 6px;border-radius:5px;cursor:pointer;font-size:.8rem;display:flex;justify-content:space-between}
-  .layer-item.active{background:var(--accent)}
+  .layer-list{max-height:150px;overflow:auto;border:1px solid var(--border);border-radius:7px;padding:6px;background:var(--input)}
+  .layer-item{padding:5px 7px;border-radius:5px;cursor:pointer;font-size:.8rem;display:flex;justify-content:space-between;gap:6px;margin-bottom:2px}
+  .layer-item.active{background:var(--accent);color:#fff}
+  .layer-item span:last-child{opacity:.65;font-size:.72rem}
   footer{text-align:center;padding:16px;color:#6b7390;font-size:.8rem;border-top:1px solid var(--border);margin-top:16px}
   .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--border);padding:8px 14px;border-radius:8px;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
   .toast.show{opacity:1}
@@ -69,7 +70,7 @@
 <body>
 <header>
   <h1>JPG Maker</h1>
-  <p class="tag">Make images with text in your browser. Undo/redo, drag text, templates, save/load. No upload.</p>
+  <p class="tag">Make images with multiple text layers and editable images. Drag on canvas. Undo/redo, templates, save/load. No upload.</p>
 </header>
 <div class="toolbar">
   <button id="undoBtn" title="Ctrl+Z">Undo</button>
@@ -87,6 +88,7 @@
     <div class="tabs">
       <button class="tab active" data-tab="canvas">Canvas</button>
       <button class="tab" data-tab="text">Text</button>
+      <button class="tab" data-tab="images">Images</button>
       <button class="tab" data-tab="effects">Effects</button>
       <button class="tab" data-tab="output">Output</button>
     </div>
@@ -165,6 +167,16 @@
     </div>
 
     <div class="section" id="sec-text">
+      <div class="acc open"><div class="acc-head">Text layers <span>▾</span></div><div class="acc-body">
+        <div class="layer-list" id="textList"></div>
+        <div class="actions">
+          <button id="addTextBtn">+ Add text</button>
+          <button id="dupTextBtn" class="secondary">Duplicate</button>
+          <button id="removeTextBtn" class="danger">Delete</button>
+        </div>
+        <p class="hint">Click a layer to edit it. Drag text on the canvas to move it.</p>
+      </div></div>
+
       <div class="acc open"><div class="acc-head">Content <span>▾</span></div><div class="acc-body">
         <label>Text</label>
         <textarea id="text">Hello World</textarea>
@@ -268,6 +280,63 @@
       </div></div>
     </div>
 
+    <div class="section" id="sec-images">
+      <div class="acc open"><div class="acc-head">Image layers <span>▾</span></div><div class="acc-body">
+        <label>Add image(s)</label>
+        <input type="file" id="imageUpload" accept="image/*" multiple>
+        <div class="layer-list" id="imageList" style="margin-top:8px"></div>
+        <div class="actions">
+          <button id="addImageBtn" class="secondary">+ Add image</button>
+          <button id="removeImageBtn" class="danger">Delete</button>
+        </div>
+        <p class="hint">Click an image layer, then drag it on the canvas. Use the settings below to edit it.</p>
+      </div></div>
+
+      <div class="acc open"><div class="acc-head">Transform <span>▾</span></div><div class="acc-body">
+        <div class="row">
+          <div><label>X offset</label><input type="number" id="ilX" value="0"></div>
+          <div><label>Y offset</label><input type="number" id="ilY" value="0"></div>
+        </div>
+        <label>Scale (%)</label>
+        <input type="range" id="ilScale" min="5" max="400" value="100">
+        <label>Rotation (deg)</label>
+        <input type="range" id="ilRotation" min="-180" max="180" value="0">
+        <label>Opacity (%)</label>
+        <input type="range" id="ilOpacity" min="0" max="100" value="100">
+        <div class="row">
+          <div><label>Flip X</label><select id="ilFlipH"><option value="no">No</option><option value="yes">Yes</option></select></div>
+          <div><label>Flip Y</label><select id="ilFlipV"><option value="no">No</option><option value="yes">Yes</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>Corner radius (px)</label><input type="number" id="ilRadius" value="0" min="0" max="500"></div>
+          <div><label>Visible</label><select id="ilVisible"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        </div>
+        <label>Blend mode</label>
+        <select id="ilBlend"><option value="source-over">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option><option value="color-dodge">Color dodge</option><option value="color-burn">Color burn</option><option value="hard-light">Hard light</option><option value="soft-light">Soft light</option><option value="difference">Difference</option><option value="exclusion">Exclusion</option></select>
+      </div></div>
+
+      <div class="acc"><div class="acc-head">Image filters <span>▾</span></div><div class="acc-body">
+        <label>Brightness (%)</label><input type="range" id="ilBrightness" min="0" max="300" value="100">
+        <label>Contrast (%)</label><input type="range" id="ilContrast" min="0" max="300" value="100">
+        <label>Saturation (%)</label><input type="range" id="ilSaturation" min="0" max="300" value="100">
+        <label>Hue rotate (deg)</label><input type="range" id="ilHue" min="0" max="360" value="0">
+        <label>Blur (px)</label><input type="range" id="ilBlur" min="0" max="20" value="0">
+        <label>Grayscale (%)</label><input type="range" id="ilGrayscale" min="0" max="100" value="0">
+        <label>Sepia (%)</label><input type="range" id="ilSepia" min="0" max="100" value="0">
+        <label>Invert (%)</label><input type="range" id="ilInvert" min="0" max="100" value="0">
+      </div></div>
+
+      <div class="acc"><div class="acc-head">Image shadow <span>▾</span></div><div class="acc-body">
+        <label>Shadow color</label>
+        <div class="colorrow"><input type="color" id="ilShadowColor" value="#000000"><input type="text" id="ilShadowColorHex" value="#000000"></div>
+        <div class="row3">
+          <div><label>Blur</label><input type="number" id="ilShadowBlur" value="0" min="0" max="100"></div>
+          <div><label>X</label><input type="number" id="ilShadowX" value="0" min="-100" max="100"></div>
+          <div><label>Y</label><input type="number" id="ilShadowY" value="0" min="-100" max="100"></div>
+        </div>
+      </div></div>
+    </div>
+
     <div class="section" id="sec-effects">
       <div class="acc open"><div class="acc-head">Color adjustments <span>▾</span></div><div class="acc-body">
         <label>Brightness (%)</label><input type="range" id="brightness" min="0" max="300" value="100">
@@ -328,7 +397,8 @@
       <button class="secondary" data-tpl="banner">Banner</button>
     </div>
     <h3 style="margin:12px 0 8px;font-size:1rem">Tips</h3>
-    <p class="hint">Drag on the canvas to move text. Use Ctrl+Z / Ctrl+Y for undo/redo. Save preset stores all settings in your browser.</p>
+    <p class="hint">Use Text → Text layers to add more text. Use Images → Add image to place and edit photos.</p>
+    <p class="hint">Drag any text or image on the canvas. Use Ctrl+Z / Ctrl+Y for undo/redo. Save preset stores all settings and images in your browser.</p>
     <p class="hint">Export scale multiplies resolution for crisp downloads.</p>
   </aside>
 </div>
@@ -342,41 +412,114 @@ const ctx = canvas.getContext('2d');
 
 let bgImage = null;
 let zoom = 1;
-let isDragging = false, dragStart = null, dragOffsetStart = null;
-let textBounds = null;
+let isDragging = false;
+let dragType = null, dragStart = null, dragOffsetStart = null, dragScale = 1;
+let textBoundsList = [];
+let imageBoundsList = [];
 let history = { undo: [], redo: [], last: null, timer: null };
+
+const TEXT_KEYS = [
+  'text','offsetX','offsetY','fontFamily','fontSize','fontWeight','fontStyle','textTransform',
+  'textColor','textColorHex','textGrad','textGrad1','textGrad2','textAlign','vAlign',
+  'lineHeight','letterSpacing','textOpacity','blendMode','textBg','textBgColor','textBgColorHex',
+  'textBgOpacity','textBgPad','textBgRadius','rotation','skewX','skewY',
+  'strokeColor','strokeColorHex','strokeWidth','shadowColor','shadowColorHex',
+  'shadowBlur','shadowX','shadowY','glow','outline'
+];
+
+const IMAGE_CONTROLS = {
+  ilX:'x', ilY:'y', ilScale:'scale', ilRotation:'rotation', ilOpacity:'opacity',
+  ilFlipH:'flipH', ilFlipV:'flipV', ilRadius:'radius', ilVisible:'visible', ilBlend:'blend',
+  ilBrightness:'brightness', ilContrast:'contrast', ilSaturation:'saturation', ilHue:'hue',
+  ilBlur:'blur', ilGrayscale:'grayscale', ilSepia:'sepia', ilInvert:'invert',
+  ilShadowColor:'shadowColor', ilShadowColorHex:'shadowColor',
+  ilShadowBlur:'shadowBlur', ilShadowX:'shadowX', ilShadowY:'shadowY'
+};
+
+const COLOR_PAIRS = [
+  ['bgColor','bgColorHex'], ['textColor','textColorHex'], ['borderColor','borderColorHex'],
+  ['strokeColor','strokeColorHex'], ['shadowColor','shadowColorHex'],
+  ['overlayColor','overlayColorHex'], ['textBgColor','textBgColorHex'],
+  ['ilShadowColor','ilShadowColorHex']
+];
+
+let textLayers = [];
+let activeText = 0;
+let imageLayers = [];
+let activeImage = -1;
 
 function val(id){ return $(id).value; }
 function num(id){ return Number(val(id)); }
-
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function allInputs(){
   return Array.from(document.querySelectorAll('input,select,textarea')).map(e=>e.id).filter(Boolean);
 }
 
+function defaultTextLayer(){
+  const l = {};
+  TEXT_KEYS.forEach(k => { l[k] = $(k) ? $(k).value : ''; });
+  l.id = 't' + Date.now() + Math.random();
+  return l;
+}
+
+function defaultImageLayer(){
+  return {
+    id:'i' + Date.now() + Math.random(), name:'Image', src:'', img:null,
+    x:'0', y:'0', scale:'100', rotation:'0', opacity:'100', blend:'source-over',
+    radius:'0', flipH:'no', flipV:'no', visible:'yes',
+    brightness:'100', contrast:'100', saturation:'100', hue:'0', blur:'0',
+    grayscale:'0', sepia:'0', invert:'0',
+    shadowColor:'#000000', shadowBlur:'0', shadowX:'0', shadowY:'0'
+  };
+}
+
 function getState(){
   const s = {};
   allInputs().forEach(id => { s[id] = $(id).value; });
-  if (bgImage) {
-    try { const c=document.createElement('canvas'); c.width=bgImage.width; c.height=bgImage.height; c.getContext('2d').drawImage(bgImage,0,0); s.__bg = c.toDataURL(); } catch(e){}
-  } else s.__bg = null;
+  s.__bg = bgImage ? bgImage.src : null;
+  s.__textLayers = textLayers.map(l => ({...l}));
+  s.__activeText = activeText;
+  s.__imageLayers = imageLayers.map(l => ({...l, img:null}));
+  s.__activeImage = activeImage;
   return s;
 }
 
 function setState(s){
   allInputs().forEach(id => { if (s[id] !== undefined) $(id).value = s[id]; });
-  // bg image
+  if (s.__textLayers && s.__textLayers.length) {
+    textLayers = s.__textLayers.map(l => ({...defaultTextLayer(), ...l}));
+    activeText = Math.min(Math.max(0, s.__activeText || 0), textLayers.length-1);
+  } else {
+    textLayers = [defaultTextLayer()];
+    activeText = 0;
+  }
+  rebuildTextList();
+  if (s.__imageLayers) {
+    imageLayers = s.__imageLayers.map(l => ({...defaultImageLayer(), ...l, img:null}));
+    activeImage = s.__activeImage !== undefined ? s.__activeImage : (imageLayers.length ? 0 : -1);
+    activeImage = Math.min(activeImage, imageLayers.length-1);
+    imageLayers.forEach(l => {
+      if (l.src) {
+        const im = new Image();
+        im.onload = () => { l.img = im; render(); };
+        im.src = l.src;
+      }
+    });
+  } else {
+    imageLayers = [];
+    activeImage = -1;
+  }
+  rebuildImageList();
   if (s.__bg) {
     const img = new Image();
     img.onload = () => { bgImage = img; render(); };
     img.src = s.__bg;
   } else bgImage = null;
-  // toggles
-  $('bgColorRow').style.display = val('bgType')==='color' ? '' : 'none';
-  $('bgGradRow').style.display = val('bgType')==='gradient' ? '' : 'none';
-  $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
-  $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
+  syncTextInputs();
+  syncImageInputs();
+  updateToggles();
   render();
 }
 
@@ -397,8 +540,7 @@ function scheduleHistory(){
 function undo(){
   if (!history.undo.length) return;
   const prev = history.undo.pop();
-  const cur = getState();
-  history.redo.push(cur);
+  history.redo.push(getState());
   history.last = prev;
   setState(prev);
   toast('Undo');
@@ -406,15 +548,85 @@ function undo(){
 function redo(){
   if (!history.redo.length) return;
   const next = history.redo.pop();
-  const cur = getState();
-  history.undo.push(cur);
+  history.undo.push(getState());
   history.last = next;
   setState(next);
   toast('Redo');
 }
 
-function transformText(t){
-  const mode = val('textTransform');
+function updateToggles(){
+  $('bgColorRow').style.display = val('bgType')==='color' ? '' : 'none';
+  $('bgGradRow').style.display = val('bgType')==='gradient' ? '' : 'none';
+  $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
+  $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
+  $('textBgRow').style.display = val('textBg')==='yes' ? '' : 'none';
+}
+
+function twinId(id){
+  if (id.endsWith('Hex')) return id.slice(0, -3);
+  if ($(id + 'Hex')) return id + 'Hex';
+  return null;
+}
+
+function syncTextInputs(){
+  if (activeText < 0 || !textLayers[activeText]) return;
+  const l = textLayers[activeText];
+  TEXT_KEYS.forEach(k => { if ($(k) && l[k] !== undefined) $(k).value = l[k]; });
+  updateToggles();
+}
+
+function syncImageInputs(){
+  if (activeImage < 0 || !imageLayers[activeImage]) return;
+  const l = imageLayers[activeImage];
+  Object.keys(IMAGE_CONTROLS).forEach(id => {
+    const key = IMAGE_CONTROLS[id];
+    if ($(id) && l[key] !== undefined) $(id).value = l[key];
+  });
+}
+
+function rebuildTextList(){
+  const list = $('textList');
+  if (!list) return;
+  list.innerHTML = '';
+  textLayers.forEach((l, i) => {
+    const d = document.createElement('div');
+    d.className = 'layer-item' + (i === activeText ? ' active' : '');
+    const preview = (l.text || '').replace(/\n/g, ' ').trim().slice(0, 26) || 'Text';
+    d.innerHTML = `<span>${escapeHtml(preview)}</span><span>#${i+1}</span>`;
+    d.addEventListener('click', () => {
+      activeText = i;
+      syncTextInputs();
+      rebuildTextList();
+      render();
+    });
+    list.appendChild(d);
+  });
+}
+
+function rebuildImageList(){
+  const list = $('imageList');
+  if (!list) return;
+  list.innerHTML = '';
+  if (!imageLayers.length) {
+    list.innerHTML = '<div class="hint" style="padding:4px">No images yet. Add one above.</div>';
+    return;
+  }
+  imageLayers.forEach((l, i) => {
+    const d = document.createElement('div');
+    d.className = 'layer-item' + (i === activeImage ? ' active' : '');
+    const name = (l.name || 'Image').slice(0, 26);
+    d.innerHTML = `<span>${escapeHtml(name)}</span><span>#${i+1}</span>`;
+    d.addEventListener('click', () => {
+      activeImage = i;
+      syncImageInputs();
+      rebuildImageList();
+      render();
+    });
+    list.appendChild(d);
+  });
+}
+
+function transformText(t, mode){
   if (mode === 'uppercase') return t.toUpperCase();
   if (mode === 'lowercase') return t.toLowerCase();
   if (mode === 'capitalize') return t.replace(/\b\w/g, c => c.toUpperCase());
@@ -430,28 +642,204 @@ function applyPreset(){
   }
 }
 
-function roundRect(ctx,x,y,w,h,r){
+function roundRect(c,x,y,w,h,r){
   r = Math.min(r, w/2, h/2);
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);
-  ctx.arcTo(x,y,x+w,y,r);
-  ctx.closePath();
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+
+function drawImageLayer(layer, scale, w, h){
+  if (!layer || layer.visible === 'no' || !layer.img) return null;
+  const img = layer.img;
+  const fit = Math.min(w/img.width, h/img.height);
+  const s = Number(layer.scale || 100) / 100;
+  const dw = img.width * fit * s;
+  const dh = img.height * fit * s;
+  if (dw <= 0 || dh <= 0) return null;
+  const cx = w/2 + Number(layer.x || 0) * scale;
+  const cy = h/2 + Number(layer.y || 0) * scale;
+  const rot = Number(layer.rotation || 0) * Math.PI/180;
+
+  ctx.save();
+  ctx.globalCompositeOperation = layer.blend || 'source-over';
+  ctx.globalAlpha = Number(layer.opacity ?? 100) / 100;
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.scale(layer.flipH === 'yes' ? -1 : 1, layer.flipV === 'yes' ? -1 : 1);
+  ctx.filter = `brightness(${Number(layer.brightness || 100)/100}) contrast(${Number(layer.contrast || 100)/100}) saturate(${Number(layer.saturation || 100)/100}) hue-rotate(${Number(layer.hue || 0)}deg) blur(${Number(layer.blur || 0)*scale}px) grayscale(${Number(layer.grayscale || 0)/100}) sepia(${Number(layer.sepia || 0)/100}) invert(${Number(layer.invert || 0)/100})`;
+  ctx.shadowColor = layer.shadowColor || '#000000';
+  ctx.shadowBlur = Number(layer.shadowBlur || 0) * scale;
+  ctx.shadowOffsetX = Number(layer.shadowX || 0) * scale;
+  ctx.shadowOffsetY = Number(layer.shadowY || 0) * scale;
+
+  if (Number(layer.radius || 0) > 0) {
+    roundRect(ctx, -dw/2, -dh/2, dw, dh, Number(layer.radius) * scale);
+    ctx.clip();
+  }
+  ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
+  ctx.restore();
+
+  const cos = Math.abs(Math.cos(rot)), sin = Math.abs(Math.sin(rot));
+  const bw = dw*cos + dh*sin, bh = dw*sin + dh*cos;
+  return { x: cx-bw/2, y: cy-bh/2, w: bw, h: bh, scale };
+}
+
+function drawTextLayer(layer, scale, w, h, pad){
+  if (!layer || !layer.text) return null;
+  const text = transformText(layer.text, layer.textTransform);
+  const fontSize = Number(layer.fontSize || 72) * scale;
+  const fontFamily = layer.fontFamily || 'Inter, system-ui, sans-serif';
+  const fontWeight = layer.fontWeight || '500';
+  const fontStyle = layer.fontStyle || 'normal';
+  ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
+  ctx.textAlign = layer.textAlign || 'center';
+  ctx.textBaseline = 'top';
+  const lineHeight = Number(layer.lineHeight || 1.2);
+  const letterSpacing = Number(layer.letterSpacing || 0) * scale;
+  const maxTextW = w - pad*2;
+
+  const linesIn = text.split('\n');
+  const wrapped = [];
+  for (const line of linesIn) {
+    const words = line.split(/\s+/);
+    let cur = '';
+    for (const wd of words) {
+      const test = cur ? cur + ' ' + wd : wd;
+      if (ctx.measureText(test).width <= maxTextW || !cur) cur = test;
+      else { wrapped.push(cur); cur = wd; }
+    }
+    if (cur) wrapped.push(cur);
+    if (line === '') wrapped.push('');
+  }
+
+  const totalH = wrapped.length * fontSize * lineHeight;
+  let startY;
+  const vAlign = layer.vAlign || 'middle';
+  if (vAlign === 'top') startY = pad;
+  else if (vAlign === 'bottom') startY = h - pad - totalH;
+  else startY = (h - totalH)/2;
+  startY += Number(layer.offsetY || 0) * scale;
+
+  const opacity = Number(layer.textOpacity ?? 100) / 100;
+  const rot = Number(layer.rotation || 0) * Math.PI/180;
+  const skewX = Number(layer.skewX || 0) * Math.PI/180;
+  const skewY = Number(layer.skewY || 0) * Math.PI/180;
+
+  let x;
+  const align = layer.textAlign || 'center';
+  if (align === 'left') x = pad;
+  else if (align === 'right') x = w - pad;
+  else x = w/2;
+  x += Number(layer.offsetX || 0) * scale;
+
+  ctx.save();
+  ctx.globalCompositeOperation = layer.blendMode || 'source-over';
+  ctx.globalAlpha = opacity;
+  ctx.shadowColor = layer.shadowColor || '#000000';
+  ctx.shadowBlur = Number(layer.shadowBlur || 0) * scale;
+  ctx.shadowOffsetX = Number(layer.shadowX || 0) * scale;
+  ctx.shadowOffsetY = Number(layer.shadowY || 0) * scale;
+
+  ctx.translate(w/2, h/2);
+  ctx.rotate(rot);
+  ctx.transform(1, Math.tan(skewY), Math.tan(skewX), 1, 0, 0);
+  ctx.translate(-w/2, -h/2);
+
+  const sw = Number(layer.strokeWidth || 0) * scale;
+  if (sw > 0) {
+    ctx.lineWidth = sw;
+    ctx.strokeStyle = layer.strokeColor || '#000000';
+  }
+  const glow = Number(layer.glow || 0) * scale;
+  if (glow > 0) {
+    ctx.shadowColor = layer.textColor || '#ffffff';
+    ctx.shadowBlur = glow;
+  }
+  const outline = Number(layer.outline || 0) * scale;
+
+  let textFill = layer.textColor || '#ffffff';
+  if (layer.textGrad === 'yes') {
+    const g = ctx.createLinearGradient(x, startY, x, startY + totalH);
+    g.addColorStop(0, layer.textGrad1 || '#6c63ff');
+    g.addColorStop(1, layer.textGrad2 || '#00d4ff');
+    textFill = g;
+  }
+
+  let maxLineWidth = 0;
+  for (const line of wrapped) {
+    let lw = ctx.measureText(line).width;
+    if (letterSpacing !== 0) lw += letterSpacing * Math.max(0, line.length - 1);
+    maxLineWidth = Math.max(maxLineWidth, lw);
+  }
+  let boxMinX, boxMaxX;
+  if (align === 'center') { boxMinX = x - maxLineWidth/2; boxMaxX = x + maxLineWidth/2; }
+  else if (align === 'right') { boxMinX = x - maxLineWidth; boxMaxX = x; }
+  else { boxMinX = x; boxMaxX = x + maxLineWidth; }
+  const boxMinY = startY;
+  const boxMaxY = startY + totalH;
+
+  if (layer.textBg === 'yes') {
+    const tbp = Number(layer.textBgPad || 0) * scale;
+    const tbr = Number(layer.textBgRadius || 0) * scale;
+    ctx.globalAlpha = Number(layer.textBgOpacity ?? 60) / 100;
+    ctx.fillStyle = layer.textBgColor || '#000000';
+    roundRect(ctx, boxMinX-tbp, boxMinY-tbp, (boxMaxX-boxMinX)+tbp*2, (boxMaxY-boxMinY)+tbp*2, tbr);
+    ctx.fill();
+    ctx.globalAlpha = opacity;
+  }
+
+  let y = startY;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const line of wrapped) {
+    if (outline > 0) {
+      ctx.lineWidth = outline*2;
+      ctx.strokeStyle = val('bgColor') || '#000000';
+      ctx.strokeText(line, x, y);
+    }
+    if (sw > 0) ctx.strokeText(line, x, y);
+    ctx.fillStyle = textFill;
+    if (letterSpacing !== 0) {
+      let totalW = 0;
+      for (const ch of line) totalW += ctx.measureText(ch).width + letterSpacing;
+      totalW -= letterSpacing;
+      let cx = x;
+      if (align === 'center') cx = (w - totalW)/2 + Number(layer.offsetX || 0)*scale;
+      else if (align === 'right') cx = w - pad - totalW + Number(layer.offsetX || 0)*scale;
+      for (const ch of line) {
+        ctx.fillText(ch, cx, y);
+        cx += ctx.measureText(ch).width + letterSpacing;
+      }
+    } else {
+      ctx.fillText(line, x, y);
+    }
+    const m = ctx.measureText(line);
+    minX = Math.min(minX, x - (align==='center'? m.width/2 : (align==='right'? m.width : 0)));
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + (align==='center'? m.width/2 : (align==='left'? m.width : 0)));
+    maxY = Math.max(maxY, y + fontSize*lineHeight);
+    y += fontSize * lineHeight;
+  }
+  const bounds = { x:minX, y:minY, w:maxX-minX, h:maxY-minY, scale };
+  ctx.restore();
+  return bounds;
 }
 
 function render(){
   const scale = num('exportScale') || 1;
-  const w = num('width')*scale, h = num('height')*scale;
+  const w0 = num('width'), h0 = num('height');
+  const w = w0*scale, h = h0*scale;
   canvas.width = w; canvas.height = h;
-  canvas.style.width = (num('width')*zoom) + 'px';
-  canvas.style.height = (num('height')*zoom) + 'px';
+  canvas.style.width = (w0*zoom) + 'px';
+  canvas.style.height = (h0*zoom) + 'px';
 
   const pad = num('padding')*scale;
   const radius = num('radius')*scale;
 
-  // clip rounded
   ctx.save();
   if (radius > 0) { roundRect(ctx,0,0,w,h,radius); ctx.clip(); }
 
@@ -497,7 +885,6 @@ function render(){
     ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h);
   }
 
-  // filter string for overlays/text
   const filterStr = `brightness(${num('brightness')/100}) contrast(${num('contrast')/100}) saturate(${num('saturation')/100}) hue-rotate(${num('hue')}deg) blur(${num('blur')*scale}px) grayscale(${num('grayscale')/100}) sepia(${num('sepia')/100}) invert(${num('invert')/100})`;
   ctx.filter = filterStr;
 
@@ -560,147 +947,20 @@ function render(){
     ctx.putImageData(imgData,0,0);
   }
 
-  // text
-  const rawText = val('text');
-  const text = transformText(rawText);
-  const fontSize = num('fontSize')*scale;
-  const fontFamily = val('fontFamily');
-  const fontWeight = val('fontWeight');
-  const fontStyle = val('fontStyle');
-  ctx.font = `${fontStyle} ${fontWeight} ${fontSize}px ${fontFamily}`;
-  ctx.textAlign = val('textAlign');
-  ctx.textBaseline = 'top';
-  const lineHeight = num('lineHeight');
-  const letterSpacing = num('letterSpacing')*scale;
-  const padT = pad;
-  const maxTextW = w - padT*2;
-
-  const linesIn = text.split('\n');
-  const wrapped = [];
-  for (const line of linesIn) {
-    const words = line.split(/\s+/);
-    let cur = '';
-    for (const wd of words) {
-      const test = cur ? cur + ' ' + wd : wd;
-      if (ctx.measureText(test).width <= maxTextW || !cur) cur = test;
-      else { wrapped.push(cur); cur = wd; }
-    }
-    if (cur) wrapped.push(cur);
-    if (line === '') wrapped.push('');
+  // image layers
+  imageBoundsList = [];
+  for (let i = 0; i < imageLayers.length; i++) {
+    const b = drawImageLayer(imageLayers[i], scale, w, h);
+    if (b) imageBoundsList.push({ index:i, bounds:b });
   }
+  ctx.filter = filterStr;
 
-  const totalH = wrapped.length * fontSize * lineHeight;
-  let startY;
-  const vAlign = val('vAlign');
-  if (vAlign === 'top') startY = padT;
-  else if (vAlign === 'bottom') startY = h - padT - totalH;
-  else startY = (h - totalH)/2;
-  startY += num('offsetY')*scale;
-
-  const opacity = num('textOpacity')/100;
-  const rot = num('rotation') * Math.PI/180;
-  const skewX = num('skewX') * Math.PI/180;
-  const skewY = num('skewY') * Math.PI/180;
-
-  let x;
-  const align = val('textAlign');
-  if (align === 'left') x = padT;
-  else if (align === 'right') x = w - padT;
-  else x = w/2;
-  x += num('offsetX')*scale;
-
-  ctx.save();
-  ctx.globalCompositeOperation = val('blendMode');
-  ctx.globalAlpha = opacity;
-  ctx.shadowColor = val('shadowColor');
-  ctx.shadowBlur = num('shadowBlur')*scale;
-  ctx.shadowOffsetX = num('shadowX')*scale;
-  ctx.shadowOffsetY = num('shadowY')*scale;
-
-  ctx.translate(w/2, h/2);
-  ctx.rotate(rot);
-  ctx.transform(1, Math.tan(skewY), Math.tan(skewX), 1, 0, 0);
-  ctx.translate(-w/2, -h/2);
-
-  const sw = num('strokeWidth')*scale;
-  if (sw > 0) {
-    ctx.lineWidth = sw;
-    ctx.strokeStyle = val('strokeColor');
+  // text layers
+  textBoundsList = [];
+  for (let i = 0; i < textLayers.length; i++) {
+    const b = drawTextLayer(textLayers[i], scale, w, h, pad);
+    if (b) textBoundsList.push({ index:i, bounds:b });
   }
-  const glow = num('glow')*scale;
-  if (glow > 0) {
-    ctx.shadowColor = val('textColor');
-    ctx.shadowBlur = glow;
-  }
-  const outline = num('outline')*scale;
-
-  // text gradient
-  let textFill = val('textColor');
-  if (val('textGrad') === 'yes') {
-    const g = ctx.createLinearGradient(x, startY, x, startY+totalH);
-    g.addColorStop(0, val('textGrad1'));
-    g.addColorStop(1, val('textGrad2'));
-    textFill = g;
-  }
-
-  // precompute text bounds for background box
-  let maxLineWidth = 0;
-  for (const line of wrapped) {
-    let lw = ctx.measureText(line).width;
-    if (letterSpacing !== 0) lw += letterSpacing * Math.max(0, line.length - 1);
-    maxLineWidth = Math.max(maxLineWidth, lw);
-  }
-  let boxMinX, boxMaxX;
-  if (align === 'center') { boxMinX = x - maxLineWidth/2; boxMaxX = x + maxLineWidth/2; }
-  else if (align === 'right') { boxMinX = x - maxLineWidth; boxMaxX = x; }
-  else { boxMinX = x; boxMaxX = x + maxLineWidth; }
-  const boxMinY = startY;
-  const boxMaxY = startY + totalH;
-
-  // text background box
-  if (val('textBg') === 'yes') {
-    const tbp = num('textBgPad')*scale;
-    const tbr = num('textBgRadius')*scale;
-    ctx.globalAlpha = num('textBgOpacity')/100;
-    ctx.fillStyle = val('textBgColor');
-    roundRect(ctx, boxMinX-tbp, boxMinY-tbp, (boxMaxX-boxMinX)+tbp*2, (boxMaxY-boxMinY)+tbp*2, tbr);
-    ctx.fill();
-    ctx.globalAlpha = opacity;
-  }
-
-  let y = startY;
-  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-  for (const line of wrapped) {
-    if (outline > 0) {
-      ctx.lineWidth = outline*2;
-      ctx.strokeStyle = val('bgColor');
-      ctx.strokeText(line, x, y);
-    }
-    if (sw > 0) ctx.strokeText(line, x, y);
-    ctx.fillStyle = textFill;
-    if (letterSpacing !== 0) {
-      let totalW = 0;
-      for (const ch of line) totalW += ctx.measureText(ch).width + letterSpacing;
-      totalW -= letterSpacing;
-      let cx = x;
-      if (align === 'center') cx = (w - totalW)/2 + num('offsetX')*scale;
-      else if (align === 'right') cx = w - padT - totalW + num('offsetX')*scale;
-      for (const ch of line) {
-        ctx.fillText(ch, cx, y);
-        cx += ctx.measureText(ch).width + letterSpacing;
-      }
-    } else {
-      ctx.fillText(line, x, y);
-    }
-    const m = ctx.measureText(line);
-    minX = Math.min(minX, x - (align==='center'? m.width/2 : (align==='right'? m.width : 0)));
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x + (align==='center'? m.width/2 : (align==='left'? m.width : 0)));
-    maxY = Math.max(maxY, y + fontSize*lineHeight);
-    y += fontSize * lineHeight;
-  }
-  textBounds = { x:minX, y:minY, w:maxX-minX, h:maxY-minY, scale };
-  ctx.restore();
   ctx.filter = 'none';
 
   // border
@@ -715,16 +975,18 @@ function render(){
   // watermark
   const wm = val('watermark');
   if (wm) {
+    const active = textLayers[activeText];
+    const fontFamily = active ? active.fontFamily : 'Inter, system-ui, sans-serif';
+    const baseSize = active ? Number(active.fontSize || 32) : 32;
     ctx.globalAlpha = num('watermarkOpacity')/100;
-    ctx.font = `400 ${Math.max(12, fontSize*0.3)}px ${fontFamily}`;
+    ctx.font = `400 ${Math.max(12, baseSize*0.3*scale)}px ${fontFamily}`;
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(wm, w - padT, h - padT);
+    ctx.fillText(wm, w - pad, h - pad);
     ctx.globalAlpha = 1;
   }
 
-  // restore clip
   ctx.restore();
 }
 
@@ -733,7 +995,6 @@ function download(){
   const ext = format === 'image/png' ? 'png' : (format === 'image/webp' ? 'webp' : 'jpg');
   const name = (val('filename') || 'image') + '.' + ext;
   const q = num('quality')/100;
-  // render at export scale already; canvas already scaled
   canvas.toBlob(blob => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -765,15 +1026,124 @@ const templates = {
 function applyTemplate(name){
   const t = templates[name];
   if (!t) return;
-  Object.keys(t).forEach(k => { if ($(k)) $(k).value = t[k]; });
-  // toggles
-  $('bgColorRow').style.display = val('bgType')==='color' ? '' : 'none';
-  $('bgGradRow').style.display = val('bgType')==='gradient' ? '' : 'none';
-  $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
-  $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
+  if (!textLayers.length) {
+    textLayers.push(defaultTextLayer());
+    activeText = 0;
+  }
+  Object.keys(t).forEach(k => {
+    const el = $(k);
+    if (!el) return;
+    el.value = t[k];
+    if (TEXT_KEYS.includes(k) && activeText >= 0) {
+      textLayers[activeText][k] = t[k];
+      const tw = twinId(k);
+      if (tw && TEXT_KEYS.includes(tw)) textLayers[activeText][tw] = t[k];
+    }
+  });
+  syncTextInputs();
+  syncImageInputs();
+  updateToggles();
+  rebuildTextList();
   render();
   pushHistory();
   toast('Template applied');
+}
+
+function updateFromControl(id){
+  const el = $(id);
+  if (!el) return;
+  const v = el.value;
+  if (TEXT_KEYS.includes(id) && activeText >= 0 && textLayers[activeText]) {
+    textLayers[activeText][id] = v;
+    const tw = twinId(id);
+    if (tw && TEXT_KEYS.includes(tw)) textLayers[activeText][tw] = v;
+    if (id === 'text') rebuildTextList();
+  }
+  if (IMAGE_CONTROLS[id] && activeImage >= 0 && imageLayers[activeImage]) {
+    imageLayers[activeImage][IMAGE_CONTROLS[id]] = v;
+    if (id === 'ilShadowColor' || id === 'ilShadowColorHex') imageLayers[activeImage].shadowColor = v;
+  }
+  updateToggles();
+  render();
+  scheduleHistory();
+}
+
+// add / remove text layers
+function addTextLayer(){
+  let base;
+  if (activeText >= 0 && textLayers[activeText]) base = {...textLayers[activeText]};
+  else base = defaultTextLayer();
+  const layer = {...base, id:'t'+Date.now()+Math.random(), text:'New text'};
+  layer.offsetX = String(Number(base.offsetX || 0) + 30);
+  layer.offsetY = String(Number(base.offsetY || 0) + 30);
+  textLayers.push(layer);
+  activeText = textLayers.length - 1;
+  syncTextInputs();
+  rebuildTextList();
+  render();
+  pushHistory();
+  toast('Text added');
+}
+
+function duplicateTextLayer(){
+  if (activeText < 0 || !textLayers[activeText]) return;
+  const layer = {...textLayers[activeText], id:'t'+Date.now()+Math.random()};
+  layer.offsetX = String(Number(layer.offsetX || 0) + 30);
+  layer.offsetY = String(Number(layer.offsetY || 0) + 30);
+  textLayers.push(layer);
+  activeText = textLayers.length - 1;
+  syncTextInputs();
+  rebuildTextList();
+  render();
+  pushHistory();
+  toast('Text duplicated');
+}
+
+function removeTextLayer(){
+  if (activeText < 0 || !textLayers[activeText]) return;
+  textLayers.splice(activeText, 1);
+  activeText = Math.min(activeText, textLayers.length - 1);
+  if (activeText < 0 && textLayers.length) activeText = 0;
+  syncTextInputs();
+  rebuildTextList();
+  render();
+  pushHistory();
+  toast('Text deleted');
+}
+
+// add / remove image layers
+function addImageFromFile(file){
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const layer = defaultImageLayer();
+      layer.name = file.name.replace(/\.[^.]+$/, '') || 'Image';
+      layer.src = ev.target.result;
+      layer.img = img;
+      imageLayers.push(layer);
+      activeImage = imageLayers.length - 1;
+      syncImageInputs();
+      rebuildImageList();
+      render();
+      pushHistory();
+      toast('Image added');
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImageLayer(){
+  if (activeImage < 0 || !imageLayers[activeImage]) return;
+  imageLayers.splice(activeImage, 1);
+  activeImage = Math.min(activeImage, imageLayers.length - 1);
+  if (activeImage < 0 && imageLayers.length) activeImage = 0;
+  syncImageInputs();
+  rebuildImageList();
+  render();
+  pushHistory();
+  toast('Image deleted');
 }
 
 // events
@@ -791,41 +1161,31 @@ document.querySelectorAll('.acc-head').forEach(h => {
 });
 
 $('preset').addEventListener('change', () => { applyPreset(); render(); scheduleHistory(); });
-$('bgType').addEventListener('change', () => {
-  $('bgColorRow').style.display = val('bgType')==='color' ? '' : 'none';
-  $('bgGradRow').style.display = val('bgType')==='gradient' ? '' : 'none';
-  $('bgImgRow').style.display = val('bgType')==='image' ? '' : 'none';
-  render(); scheduleHistory();
-});
-  $('textGrad').addEventListener('change', () => {
-  $('textGradRow').style.display = val('textGrad')==='yes' ? '' : 'none';
-  render(); scheduleHistory();
-});
-  $('textBg').addEventListener('change', () => {
-  $('textBgRow').style.display = val('textBg')==='yes' ? '' : 'none';
-  render(); scheduleHistory();
-});
-
-const inputIds = allInputs();
-inputIds.forEach(id => {
-  const el = $(id);
-  if (!el) return;
-  el.addEventListener('input', () => { render(); scheduleHistory(); });
-  el.addEventListener('change', () => { render(); scheduleHistory(); });
-});
 
 // color sync
 function syncColor(colorId, hexId){
-  $(colorId).addEventListener('input', e => { $(hexId).value = e.target.value; render(); scheduleHistory(); });
-  $(hexId).addEventListener('input', e => { $(colorId).value = e.target.value; render(); scheduleHistory(); });
+  $(colorId).addEventListener('input', e => {
+    $(hexId).value = e.target.value;
+    updateFromControl(colorId);
+  });
+  $(hexId).addEventListener('input', e => {
+    $(colorId).value = e.target.value;
+    updateFromControl(hexId);
+  });
 }
-syncColor('bgColor','bgColorHex');
-syncColor('textColor','textColorHex');
-syncColor('borderColor','borderColorHex');
-syncColor('strokeColor','strokeColorHex');
-syncColor('shadowColor','shadowColorHex');
-syncColor('overlayColor','overlayColorHex');
-syncColor('textBgColor','textBgColorHex');
+const syncedIds = new Set();
+COLOR_PAIRS.forEach(([c,h]) => {
+  syncedIds.add(c); syncedIds.add(h);
+  syncColor(c,h);
+});
+
+// generic controls
+allInputs().forEach(id => {
+  const el = $(id);
+  if (!el || el.type === 'file' || syncedIds.has(id)) return;
+  el.addEventListener('input', () => updateFromControl(id));
+  el.addEventListener('change', () => updateFromControl(id));
+});
 
 $('bgImage').addEventListener('change', e => {
   const f = e.target.files[0];
@@ -835,6 +1195,18 @@ $('bgImage').addEventListener('change', e => {
   r.readAsDataURL(f);
 });
 
+$('imageUpload').addEventListener('change', e => {
+  const files = Array.from(e.target.files || []);
+  files.forEach(addImageFromFile);
+  e.target.value = '';
+});
+$('addImageBtn').addEventListener('click', () => $('imageUpload').click());
+$('removeImageBtn').addEventListener('click', removeImageLayer);
+
+$('addTextBtn').addEventListener('click', addTextLayer);
+$('dupTextBtn').addEventListener('click', duplicateTextLayer);
+$('removeTextBtn').addEventListener('click', removeTextLayer);
+
 // drag
 function canvasCoords(e){
   const rect = canvas.getBoundingClientRect();
@@ -842,28 +1214,70 @@ function canvasCoords(e){
   const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
   return {x:cx,y:cy};
 }
+function hit(x,y,b){ return x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h; }
+
 canvas.addEventListener('mousedown', e => {
-  if (!textBounds) return;
   const {x,y} = canvasCoords(e);
-  const b = textBounds;
-  if (x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) {
-    isDragging = true;
-    canvas.classList.add('dragging');
-    dragStart = {x,y};
-    dragOffsetStart = {x: num('offsetX'), y: num('offsetY')};
+  // text layers are on top
+  for (let i = textBoundsList.length - 1; i >= 0; i--) {
+    const item = textBoundsList[i];
+    if (hit(x,y,item.bounds)) {
+      activeText = item.index;
+      syncTextInputs();
+      rebuildTextList();
+      isDragging = true; dragType = 'text';
+      dragStart = {x,y};
+      dragOffsetStart = {x:Number(textLayers[activeText].offsetX || 0), y:Number(textLayers[activeText].offsetY || 0)};
+      dragScale = num('exportScale') || 1;
+      canvas.classList.add('dragging');
+      render();
+      return;
+    }
+  }
+  // image layers below text
+  for (let i = imageBoundsList.length - 1; i >= 0; i--) {
+    const item = imageBoundsList[i];
+    if (hit(x,y,item.bounds)) {
+      activeImage = item.index;
+      syncImageInputs();
+      rebuildImageList();
+      isDragging = true; dragType = 'image';
+      dragStart = {x,y};
+      dragOffsetStart = {x:Number(imageLayers[activeImage].x || 0), y:Number(imageLayers[activeImage].y || 0)};
+      dragScale = num('exportScale') || 1;
+      canvas.classList.add('dragging');
+      render();
+      return;
+    }
   }
 });
 window.addEventListener('mousemove', e => {
   if (!isDragging) return;
   const {x,y} = canvasCoords(e);
-  const dx = (x - dragStart.x) / (textBounds.scale || 1);
-  const dy = (y - dragStart.y) / (textBounds.scale || 1);
-  $('offsetX').value = Math.round(dragOffsetStart.x + dx);
-  $('offsetY').value = Math.round(dragOffsetStart.y + dy);
+  const dx = (x - dragStart.x) / dragScale;
+  const dy = (y - dragStart.y) / dragScale;
+  if (dragType === 'text' && activeText >= 0 && textLayers[activeText]) {
+    const l = textLayers[activeText];
+    l.offsetX = String(Math.round(dragOffsetStart.x + dx));
+    l.offsetY = String(Math.round(dragOffsetStart.y + dy));
+    if ($('offsetX')) $('offsetX').value = l.offsetX;
+    if ($('offsetY')) $('offsetY').value = l.offsetY;
+  } else if (dragType === 'image' && activeImage >= 0 && imageLayers[activeImage]) {
+    const l = imageLayers[activeImage];
+    l.x = String(Math.round(dragOffsetStart.x + dx));
+    l.y = String(Math.round(dragOffsetStart.y + dy));
+    $('ilX').value = l.x;
+    $('ilY').value = l.y;
+  }
   render();
 });
 window.addEventListener('mouseup', () => {
-  if (isDragging) { isDragging = false; canvas.classList.remove('dragging'); scheduleHistory(); }
+  if (isDragging) {
+    isDragging = false;
+    canvas.classList.remove('dragging');
+    dragType = null;
+    scheduleHistory();
+  }
 });
 
 // zoom
@@ -881,8 +1295,10 @@ $('undoBtn').addEventListener('click', undo);
 $('redoBtn').addEventListener('click', redo);
 $('resetBtn').addEventListener('click', () => { if (confirm('Reset all settings?')) location.reload(); });
 $('savePresetBtn').addEventListener('click', () => {
-  localStorage.setItem('jpgmaker_preset', JSON.stringify(getState()));
-  toast('Preset saved');
+  try {
+    localStorage.setItem('jpgmaker_preset', JSON.stringify(getState()));
+    toast('Preset saved');
+  } catch(e){ toast('Preset too large to save'); }
 });
 $('loadPresetBtn').addEventListener('click', () => {
   const s = localStorage.getItem('jpgmaker_preset');
@@ -899,8 +1315,13 @@ window.addEventListener('keydown', e => {
   if ((e.ctrlKey||e.metaKey) && e.key === 's') { e.preventDefault(); download(); }
 });
 
-// init history
-if ($('textBgRow')) $('textBgRow').style.display = val('textBg')==='yes' ? '' : 'none';
+// init
+textLayers = [defaultTextLayer()];
+activeText = 0;
+syncTextInputs();
+rebuildTextList();
+rebuildImageList();
+updateToggles();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
 history.last = getState();
 render();
